@@ -1,0 +1,1421 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AutoEdit Studio — Học Mẫu Gốc • Sub Nhật • Clip &lt;8s • CapCut Pro</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --bg-elev: #121826;
+      --bg-card: #161e2e;
+      --bg-input: #0e1420;
+      --border: #253147;
+      --border-hi: #3b4f73;
+      --text: #edf2f7;
+      --muted: #94a3b8;
+      --accent: #6366f1;
+      --accent-2: #06b6d4;
+      --ok: #10b981;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top right, #161f35 0%, var(--bg) 48%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.45;
+    }
+    header {
+      position: sticky; top: 0; z-index: 30;
+      background: rgba(11, 15, 23, 0.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-logo {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid; place-items: center; font-weight: 800; font-size: 16px; color: #fff;
+      box-shadow: 0 4px 18px rgba(99, 102, 241, 0.35);
+    }
+    .brand h1 { font-size: 17px; font-weight: 700; letter-spacing: 0.2px; }
+    .brand p { font-size: 12px; color: var(--muted); }
+    .status-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      font-size: 12px; padding: 5px 10px; border-radius: 999px;
+      background: var(--bg-card); border: 1px solid var(--border); color: var(--muted);
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .pill.ok { border-color: rgba(16,185,129,0.45); color: #6ee7b7; background: rgba(16,185,129,0.1); }
+    .pill.warn { border-color: rgba(245,158,11,0.45); color: #fcd34d; background: rgba(245,158,11,0.1); }
+    .pill.accent { border-color: rgba(99,102,241,0.5); color: #c7d2fe; background: rgba(99,102,241,0.15); }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+
+    .tabs-bar {
+      max-width: 1360px; margin: 18px auto 0; padding: 0 24px;
+      display: flex; gap: 8px; flex-wrap: wrap;
+    }
+    .tab-btn {
+      background: var(--bg-elev); border: 1px solid var(--border); color: var(--muted);
+      padding: 10px 18px; border-radius: 10px; cursor: pointer; font-size: 14px; font-weight: 600;
+      transition: all .15s; display: inline-flex; align-items: center; gap: 8px;
+    }
+    .tab-btn:hover { border-color: var(--border-hi); color: var(--text); }
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(99,102,241,0.22), rgba(6,182,212,0.15));
+      border-color: var(--accent); color: #fff;
+    }
+
+    main { max-width: 1360px; margin: 16px auto 48px; padding: 0 24px; }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; animation: fadeIn .18s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+    .grid-2 { display: grid; grid-template-columns: 1.05fr 1fr; gap: 20px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+    @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 20px;
+    }
+    .card h2 { font-size: 16px; font-weight: 700; margin-bottom: 4px; display: flex; align-items: center; gap: 8px; }
+    .card .sub { font-size: 13px; color: var(--muted); margin-bottom: 16px; }
+
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-size: 13px; font-weight: 600; color: #cbd5e1; margin-bottom: 6px; }
+    .field .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    input[type="text"], input[type="number"], select, textarea {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border);
+      color: var(--text); border-radius: 8px; padding: 9px 12px; font-size: 13.5px;
+      outline: none; transition: border-color .15s;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    input[type="color"] {
+      width: 44px; height: 34px; border: 1px solid var(--border); border-radius: 6px;
+      background: var(--bg-input); cursor: pointer; padding: 2px;
+    }
+    .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    .row > .grow { flex: 1; min-width: 120px; }
+
+    .dropzone {
+      border: 1.5px dashed var(--border-hi); border-radius: 10px;
+      background: rgba(14, 20, 32, 0.7); padding: 18px; text-align: center;
+      cursor: pointer; transition: all .15s; position: relative;
+    }
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--accent-2); background: rgba(6, 182, 212, 0.08);
+    }
+    .dropzone input[type="file"] { display: none; }
+    .dropzone .dz-title { font-size: 14px; font-weight: 600; color: #e2e8f0; }
+    .dropzone .dz-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .file-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; justify-content: center; }
+    .chip {
+      font-size: 12px; background: rgba(99,102,241,0.18); border: 1px solid rgba(99,102,241,0.4);
+      color: #e0e7ff; padding: 3px 9px; border-radius: 999px;
+    }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      border: none; border-radius: 9px; padding: 10px 16px; font-size: 13.5px; font-weight: 600;
+      cursor: pointer; transition: all .15s; text-decoration: none;
+    }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), #4f46e5); color: #fff;
+      box-shadow: 0 4px 14px rgba(99,102,241,0.3);
+    }
+    .btn-primary:hover:not(:disabled) { filter: brightness(1.1); transform: translateY(-1px); }
+    .btn-cyan {
+      background: linear-gradient(135deg, #0891b2, #06b6d4); color: #fff;
+    }
+    .btn-cyan:hover:not(:disabled) { filter: brightness(1.08); }
+    .btn-ok { background: linear-gradient(135deg, #059669, #10b981); color: #fff; }
+    .btn-ok:hover:not(:disabled) { filter: brightness(1.08); }
+    .btn-ghost {
+      background: var(--bg-elev); border: 1px solid var(--border); color: var(--text);
+    }
+    .btn-ghost:hover:not(:disabled) { border-color: var(--border-hi); background: #1c2538; }
+    .btn-danger { background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.4); color: #fca5a5; }
+    .btn-sm { padding: 6px 11px; font-size: 12.5px; }
+
+    .check-row {
+      display: flex; align-items: center; gap: 9px; padding: 8px 10px;
+      background: var(--bg-input); border: 1px solid var(--border); border-radius: 8px;
+      cursor: pointer; font-size: 13px; user-select: none;
+    }
+    .check-row input { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
+
+    /* Template card */
+    .tpl-card {
+      background: var(--bg-elev); border: 1px solid var(--border); border-radius: 12px;
+      overflow: hidden; display: flex; flex-direction: column; transition: border-color .15s;
+    }
+    .tpl-card:hover { border-color: var(--border-hi); }
+    .tpl-card.selected { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(99,102,241,0.28); }
+    .tpl-thumb {
+      height: 128px; background: linear-gradient(135deg, #1b2438, #101624);
+      position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden;
+    }
+    .tpl-thumb img { width: 100%; height: 100%; object-fit: cover; opacity: 0.82; }
+    .tpl-badge {
+      position: absolute; top: 8px; left: 8px; font-size: 11px; font-weight: 700;
+      padding: 3px 8px; border-radius: 6px; background: rgba(11,15,23,0.82); border: 1px solid var(--border-hi);
+    }
+    .tpl-body { padding: 13px; flex: 1; display: flex; flex-direction: column; gap: 8px; }
+    .tpl-title { font-size: 14px; font-weight: 700; }
+    .tpl-meta { font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 8px; }
+
+    /* Cut rhythm mini chart */
+    .rhythm-bars {
+      display: flex; align-items: flex-end; gap: 3px; height: 42px; padding: 6px;
+      background: var(--bg-input); border-radius: 7px; border: 1px solid var(--border);
+    }
+    .rhythm-bar {
+      flex: 1; min-width: 6px; border-radius: 3px 3px 0 0;
+      background: linear-gradient(180deg, var(--accent-2), var(--accent));
+      position: relative;
+    }
+    .rhythm-bar.over8 { background: linear-gradient(180deg, #f59e0b, #ef4444); }
+
+    /* Progress bar */
+    .progress-box {
+      margin-top: 16px; padding: 14px; border-radius: 10px;
+      background: var(--bg-input); border: 1px solid var(--border); display: none;
+    }
+    .progress-box.show { display: block; }
+    .progress-track { height: 9px; border-radius: 99px; background: #1e293b; overflow: hidden; margin: 8px 0; }
+    .progress-fill {
+      height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      transition: width .25s ease;
+    }
+
+    /* Timeline visual */
+    .timeline-box {
+      background: var(--bg-input); border: 1px solid var(--border); border-radius: 10px;
+      padding: 14px; overflow-x: auto;
+    }
+    .track-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .track-row:last-child { margin-bottom: 0; }
+    .track-label { width: 76px; flex-shrink: 0; font-size: 11.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+    .track-lane {
+      flex: 1; min-width: 560px; height: 40px; background: #121927; border-radius: 7px;
+      position: relative; overflow: hidden; border: 1px solid #1e293b;
+    }
+    .tl-clip {
+      position: absolute; top: 3px; bottom: 3px; border-radius: 5px;
+      background: linear-gradient(135deg, #3b82f6, #6366f1);
+      border: 1px solid rgba(255,255,255,0.25); padding: 2px 6px;
+      font-size: 10.5px; color: #fff; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+      display: flex; flex-direction: column; justify-content: center;
+    }
+    .tl-clip:nth-child(even) { background: linear-gradient(135deg, #0ea5e9, #2563eb); }
+    .tl-audio {
+      position: absolute; inset: 4px 0; border-radius: 5px;
+      background: linear-gradient(90deg, rgba(16,185,129,0.35), rgba(6,182,212,0.35));
+      border: 1px solid rgba(16,185,129,0.6); display: flex; align-items: center; padding: 0 10px;
+      font-size: 11.5px; color: #a7f3d0;
+    }
+    .tl-sub {
+      position: absolute; top: 5px; bottom: 5px; border-radius: 4px;
+      background: rgba(245,158,11,0.28); border: 1px solid rgba(245,158,11,0.7);
+      font-size: 10px; color: #fef3c7; padding: 0 4px; overflow: hidden; white-space: nowrap;
+      display: flex; align-items: center;
+    }
+
+    /* Subtitle preview phone/screen */
+    .preview-stage {
+      margin: 0 auto; border-radius: 14px; border: 2px solid var(--border-hi);
+      background: linear-gradient(160deg, #1e293b 0%, #0f172a 55%, #1d283a 100%);
+      position: relative; overflow: hidden;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .preview-sub {
+      position: absolute; left: 6%; right: 6%; text-align: center;
+      font-family: 'Yu Gothic', 'Meiryo', sans-serif; line-height: 1.25;
+      transform: translateY(-50%); white-space: pre-wrap; word-break: break-word;
+      padding: 4px 10px; border-radius: 6px; pointer-events: none;
+    }
+
+    /* Subtitle editor table */
+    .sub-list { max-height: 440px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 4px; }
+    .sub-item {
+      display: grid; grid-template-columns: 34px 78px 78px 1fr 34px; gap: 8px; align-items: center;
+      background: var(--bg-input); border: 1px solid var(--border); padding: 8px; border-radius: 8px;
+    }
+    .sub-item input { padding: 6px 8px; font-size: 13px; }
+    .sub-idx { font-size: 12px; color: var(--muted); text-align: center; font-weight: 700; }
+
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; z-index: 99;
+      background: #1e293b; border: 1px solid var(--border-hi); color: #fff;
+      padding: 12px 18px; border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+      font-size: 13.5px; display: none; max-width: 420px;
+    }
+    .toast.show { display: block; animation: fadeIn .2s; }
+    .toast.ok { border-color: var(--ok); }
+    .toast.err { border-color: var(--danger); }
+
+    .empty-state { text-align: center; padding: 36px 16px; color: var(--muted); font-size: 14px; }
+    .badge-lt8 {
+      display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 700;
+      padding: 2px 8px; border-radius: 999px; background: rgba(16,185,129,0.16);
+      border: 1px solid rgba(16,185,129,0.45); color: #6ee7b7;
+    }
+    .capcut-list { max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+    .capcut-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 10px 12px; background: var(--bg-input); border: 1px solid var(--border); border-radius: 8px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-logo">AE</div>
+      <div>
+        <h1>AutoEdit Studio</h1>
+        <p>Học mẫu gốc • Sub tiếng Nhật tự động • Mọi đoạn cắt &lt; 8s • Xuất thẳng CapCut Pro &amp; MP4</p>
+      </div>
+    </div>
+    <div class="status-bar">
+      <span id="stVersion" class="pill accent">v1.0.0</span>
+      <span id="stCapcut" class="pill"><span class="dot"></span>Đang kiểm tra CapCut...</span>
+      <span id="stFfmpeg" class="pill"><span class="dot"></span>FFmpeg...</span>
+      <span id="stFont" class="pill accent">JP Font</span>
+      <button class="btn btn-ghost btn-sm" id="btnCheckUpdate" onclick="checkUpdateNow()">Kiểm tra cập nhật</button>
+      <button class="btn btn-ghost btn-sm" onclick="launchCapCut()">Mở CapCut Pro</button>
+    </div>
+  </header>
+
+  <div id="updateBanner" style="display:none; max-width:1360px; margin:12px auto 0; padding:0 24px;">
+    <div style="background:linear-gradient(135deg, rgba(16,185,129,0.16), rgba(6,182,212,0.14)); border:1px solid rgba(16,185,129,0.5); border-radius:10px; padding:12px 16px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+      <div>
+        <strong id="updTitle" style="color:#6ee7b7; font-size:14px;">Có bản cập nhật mới!</strong>
+        <div id="updMsg" style="font-size:12.5px; color:#cbd5e1; margin-top:2px;"></div>
+      </div>
+      <div class="row">
+        <label style="display:inline-flex; align-items:center; gap:6px; font-size:12px; color:#cbd5e1; cursor:pointer;">
+          <input type="checkbox" id="chkAutoInstall" checked onchange="toggleAutoInstall(this.checked)" style="accent-color:var(--ok);" />
+          <span>Tự động cài khi có bản mới</span>
+        </label>
+        <a id="updReleaseLink" href="#" target="_blank" class="btn btn-ghost btn-sm">Chi tiết</a>
+        <button id="btnApplyUpdate" class="btn btn-ok btn-sm" onclick="applyUpdateNow()">Cập Nhật &amp; Khởi Động Lại</button>
+      </div>
+    </div>
+  </div>
+
+  <nav class="tabs-bar">
+    <button class="tab-btn active" data-tab="learn" onclick="switchTab('learn')">1. Học Mẫu Gốc</button>
+    <button class="tab-btn" data-tab="build" onclick="switchTab('build')">2. Dựng Video Tự Động</button>
+    <button class="tab-btn" data-tab="editor" onclick="switchTab('editor')">3. Timeline &amp; Sub Tiếng Nhật</button>
+    <button class="tab-btn" data-tab="jobs" onclick="switchTab('jobs')">4. Dự Án Đã Xuất</button>
+  </nav>
+
+  <main>
+    <!-- ================= TAB 1: LEARN REFERENCE STYLE ================= -->
+    <section id="tab-learn" class="tab-pane active">
+      <div class="grid-2" style="margin-bottom:20px;">
+        <div class="card">
+          <h2>Học Phong Cách Từ Video Mẫu Gốc</h2>
+          <p class="sub">Tải lên 1 video mẫu. Tool sẽ tự động phân tích nhịp cắt cảnh, tỷ lệ khung hình (9:16 / 16:9), chuyển cảnh và vị trí/màu sắc/cỡ chữ của sub.</p>
+          <div class="field">
+            <label>Tên bộ mẫu (để tái sử dụng nhiều lần)</label>
+            <input type="text" id="refName" placeholder="VD: Mẫu Shorts Review Nhật - Nhịp nhanh" />
+          </div>
+          <div class="field">
+            <div class="dropzone" id="refDrop" onclick="document.getElementById('refFile').click()">
+              <input type="file" id="refFile" accept="video/*" onchange="onPickRef(this)" />
+              <div class="dz-title">Kéo thả hoặc bấm để chọn Video Mẫu Gốc (.mp4, .mov)</div>
+              <div class="dz-sub">Tool sẽ quét các điểm cắt cảnh &amp; vị trí phụ đề</div>
+              <div class="file-chips" id="refChips"></div>
+            </div>
+          </div>
+          <button class="btn btn-primary" id="btnLearnVideo" onclick="learnFromVideo()">Phân Tích &amp; Học Mẫu Gốc</button>
+        </div>
+
+        <div class="card">
+          <h2>Nhập Style Trực Tiếp Từ CapCut Pro</h2>
+          <p class="sub">Lấy chính xác kích thước khung hình, nhịp cắt, vị trí Y, màu sắc &amp; cỡ chữ sub từ dự án có sẵn trên CapCut Pro của bạn.</p>
+          <div class="capcut-list" id="capcutDraftsList">
+            <div class="empty-state">Đang quét thư mục dự án CapCut...</div>
+          </div>
+          <div style="margin-top:12px;">
+            <button class="btn btn-ghost btn-sm" onclick="loadCapCutDrafts()">Làm mới danh sách CapCut</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="justify-content:space-between; margin-bottom:14px;">
+          <div>
+            <h2>Thư Viện Mẫu Đã Học</h2>
+            <p class="sub" style="margin-bottom:0;">Các mẫu đã lưu sẵn. Khi dựng video mới, bất kỳ nhịp cắt nào &ge; 8s từ mẫu gốc đều sẽ tự động chia nhỏ thành &lt; 8s.</p>
+          </div>
+          <span class="badge-lt8">Quy tắc cứng: Mọi đoạn source &lt; 8.0s</span>
+        </div>
+        <div class="grid-3" id="templatesGrid"></div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 2: AUTO BUILD VIDEO ================= -->
+    <section id="tab-build" class="tab-pane">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Đầu Vào Nội Dung Mới</h2>
+          <p class="sub">Chọn mẫu đã học, đưa file MP3 tiếng Nhật + 1 hoặc nhiều video source gốc.</p>
+
+          <div class="field">
+            <label>1. Chọn Mẫu Đã Học</label>
+            <select id="buildTemplateSelect"></select>
+          </div>
+
+          <div class="field">
+            <label>2. Tên dự án xuất ra (hiển thị trong CapCut Pro &amp; tên file MP4)</label>
+            <input type="text" id="buildProjectName" value="AutoEdit_JP_01" />
+          </div>
+
+          <div class="field">
+            <label>3. File âm thanh MP3 (Tiếng Nhật)</label>
+            <div class="dropzone" id="mp3Drop" onclick="document.getElementById('mp3File').click()">
+              <input type="file" id="mp3File" accept="audio/*,.mp3,.wav,.m4a" onchange="onPickMp3(this)" />
+              <div class="dz-title">Chọn file MP3 / WAV tiếng Nhật</div>
+              <div class="dz-sub">Độ dài video sẽ khớp đúng theo file MP3 này</div>
+              <div class="file-chips" id="mp3Chips"></div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>4. Source Video gốc (có thể chọn 1 hoặc nhiều video)</label>
+            <div class="dropzone" id="srcDrop" onclick="document.getElementById('srcFiles').click()">
+              <input type="file" id="srcFiles" accept="video/*" multiple onchange="onPickSources(this)" />
+              <div class="dz-title">Chọn 1 hoặc nhiều video source gốc (.mp4, .mov, .mkv)</div>
+              <div class="dz-sub">Tool tự lọc cảnh đen/mờ, chống lặp cảnh và luôn cắt mỗi đoạn &lt; 8 giây</div>
+              <div class="file-chips" id="srcChips"></div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>5. File phụ đề tiếng Nhật có sẵn (Tùy chọn — để trống để AI tự nghe MP3 tạo sub)</label>
+            <input type="file" id="srtFile" accept=".srt" />
+          </div>
+
+          <div class="field" style="padding:12px; border-radius:10px; background:rgba(245,158,11,0.07); border:1px solid rgba(245,158,11,0.38);">
+            <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+              <strong style="font-size:13.5px; color:#fcd34d;">Thumbnail Mở Đầu (Giống Clip Gốc)</strong>
+              <label style="display:inline-flex; align-items:center; gap:6px; font-size:12.5px; cursor:pointer; margin:0;">
+                <input type="checkbox" id="optEnableThumb" checked style="width:15px;height:15px;accent-color:var(--warn);" />
+                <span>Bật Thumbnail mở đầu</span>
+              </label>
+            </div>
+            <div class="field" style="margin-bottom:8px;">
+              <label style="font-size:12px;">Tiêu đề tiếng Nhật trên Thumbnail (để trống = tự lấy câu mở đầu của MP3)</label>
+              <input type="text" id="thumbTitle" placeholder="VD: 知らなきゃ損する日本の秘密！" />
+            </div>
+            <div class="row" style="margin-bottom:8px;">
+              <div class="grow">
+                <label style="font-size:12px;">Kiểu Thumbnail</label>
+                <select id="thumbStyle">
+                  <option value="hook_banner" selected>Banner chữ nổi mở đầu (TikTok/Shorts JP)</option>
+                  <option value="cinema_center">Chữ đậm giữa khung hình</option>
+                  <option value="clean_image">Chỉ ảnh đẹp sạch (không chèn chữ)</option>
+                </select>
+              </div>
+              <div style="width:120px;">
+                <label style="font-size:12px;">Thời lượng: <strong id="thumbDurLbl">1.2s</strong></label>
+                <input type="range" id="thumbDurRange" min="0.4" max="3.0" step="0.1" value="1.2"
+                  oninput="document.getElementById('thumbDurLbl').textContent = parseFloat(this.value).toFixed(1) + 's'" />
+              </div>
+              <div>
+                <label style="font-size:12px;">Màu chữ</label>
+                <input type="color" id="thumbColor" value="#ffe600" />
+              </div>
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label style="font-size:12px;">Ảnh Thumbnail riêng (Tùy chọn — để trống tool tự chọn khung hình nét nhất từ source gốc)</label>
+              <input type="file" id="thumbFile" accept="image/*" />
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Thiết Lập Cắt Ghép &amp; Xuất CapCut Pro</h2>
+          <p class="sub">Tinh chỉnh tốc độ cắt, độ chính xác nhận diện sub tiếng Nhật và định dạng xuất.</p>
+
+          <div class="field">
+            <div class="row" style="justify-content:space-between;">
+              <label style="margin:0;">Độ dài tối đa mỗi đoạn cắt từ source gốc</label>
+              <span class="badge-lt8" id="maxClipLabel">7.5s (&lt; 8s)</span>
+            </div>
+            <input type="range" id="maxClipRange" min="2.0" max="7.9" step="0.1" value="7.5"
+              oninput="document.getElementById('maxClipLabel').textContent = parseFloat(this.value).toFixed(1) + 's (< 8s)'" />
+            <div class="hint">Hệ thống khóa cứng giới hạn tối đa là 7.9s — không bao giờ vượt 8 giây mỗi lần cắt.</div>
+          </div>
+
+          <div class="field">
+            <div class="row" style="justify-content:space-between;">
+              <label style="margin:0;">Độ dài tối thiểu mỗi đoạn cắt</label>
+              <span class="pill" id="minClipLabel">1.5s</span>
+            </div>
+            <input type="range" id="minClipRange" min="0.8" max="4.0" step="0.1" value="1.5"
+              oninput="document.getElementById('minClipLabel').textContent = parseFloat(this.value).toFixed(1) + 's'" />
+          </div>
+
+          <div class="field">
+            <label>Mô hình AI nhận diện giọng nói tiếng Nhật (Whisper)</label>
+            <select id="whisperModel">
+              <option value="small" selected>Small — Cân bằng tốc độ &amp; độ chuẩn tiếng Nhật (Khuyên dùng)</option>
+              <option value="base">Base — Nhanh nhất (nhẹ máy)</option>
+              <option value="medium">Medium — Độ chính xác Kanji/Kana cao nhất (chậm hơn)</option>
+            </select>
+          </div>
+
+          <div class="field" style="padding:12px; border-radius:10px; background:rgba(6,182,212,0.06); border:1px solid rgba(6,182,212,0.35);">
+            <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+              <strong style="font-size:13.5px; color:#67e8f9;">Cắt Gọt Phần Thừa &amp; Bỏ Sub Của Source Gốc</strong>
+              <span class="badge-lt8">Tự động BẬT</span>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:7px; margin-bottom:10px;">
+              <label class="check-row">
+                <input type="checkbox" id="optRemoveSub" checked />
+                <span>Tự động cắt bỏ vùng sub gốc dưới đáy clip (chống đè sub)</span>
+              </label>
+              <label class="check-row">
+                <input type="checkbox" id="optRemoveBars" checked />
+                <span>Tự động cắt sạch viền đen thừa (letterbox / pillarbox)</span>
+              </label>
+              <label class="check-row">
+                <input type="checkbox" id="optSkipStatic" checked />
+                <span>Tự động lọc bỏ đoạn tĩnh, màn hình đen, khung chuyển cảnh thừa</span>
+              </label>
+            </div>
+            <div class="row" style="margin-bottom:8px;">
+              <div class="grow">
+                <label style="font-size:12px;">Cắt bỏ đáy clip gốc (vùng sub cũ): <strong id="cropBotLbl">14%</strong></label>
+                <input type="range" id="cropBotRange" min="0" max="32" step="1" value="14"
+                  oninput="document.getElementById('cropBotLbl').textContent = this.value + '%'" />
+              </div>
+              <div class="grow">
+                <label style="font-size:12px;">Cắt đỉnh clip gốc (logo/chữ trên): <strong id="cropTopLbl">0%</strong></label>
+                <input type="range" id="cropTopRange" min="0" max="25" step="1" value="0"
+                  oninput="document.getElementById('cropTopLbl').textContent = this.value + '%'" />
+              </div>
+            </div>
+            <div class="row">
+              <div class="grow">
+                <label style="font-size:12px;">Bỏ intro đầu source (giây)</label>
+                <input type="number" id="trimIntroSec" min="0" max="30" step="0.5" value="1.5" />
+              </div>
+              <div class="grow">
+                <label style="font-size:12px;">Bỏ outro cuối source (giây)</label>
+                <input type="number" id="trimOutroSec" min="0" max="30" step="0.5" value="2.0" />
+              </div>
+            </div>
+            <div class="hint">Tool sẽ tự quét thêm hardsub thực tế trên source và cắt cao hơn mức tối thiểu nếu sub gốc nằm cao hơn.</div>
+          </div>
+
+          <div class="field" style="display:flex; flex-direction:column; gap:8px;">
+            <label class="check-row">
+              <input type="checkbox" id="optEnableSub" checked />
+              <span>Tự động tạo phụ đề tiếng Nhật (có word-timing cho CapCut Pro)</span>
+            </label>
+            <label class="check-row">
+              <input type="checkbox" id="optAlignSub" checked />
+              <span>Căn nhẹ điểm cắt video khớp vào cuối câu thoại tiếng Nhật</span>
+            </label>
+            <label class="check-row">
+              <input type="checkbox" id="optCoverScale" checked />
+              <span>Tự động zoom phủ kín khung hình mẫu (không để viền đen)</span>
+            </label>
+            <label class="check-row">
+              <input type="checkbox" id="optExportCapcut" checked />
+              <span>Xuất thẳng thành Project CapCut Pro (mở CapCut là có sẵn timeline)</span>
+            </label>
+            <label class="check-row">
+              <input type="checkbox" id="optRenderMp4" />
+              <span>Render luôn ra file MP4 hoàn chỉnh bằng FFmpeg</span>
+            </label>
+          </div>
+
+          <button class="btn btn-primary" style="width:100%; padding:13px;" id="btnBuild" onclick="startBuildJob()">
+            Bắt Đầu Dựng Video Tự Động
+          </button>
+
+          <div class="progress-box" id="buildProgressBox">
+            <div class="row" style="justify-content:space-between;">
+              <strong id="buildProgMsg" style="font-size:13px;">Đang xử lý...</strong>
+              <span id="buildProgPct" style="font-size:12.5px; color:var(--accent-2); font-weight:700;">0%</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" id="buildProgFill"></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 3: TIMELINE & JP SUBTITLE EDITOR ================= -->
+    <section id="tab-editor" class="tab-pane">
+      <div id="editorEmpty" class="card empty-state">
+        Chưa mở dự án nào. Hãy dựng một video ở Tab 2 hoặc mở một dự án từ Tab 4 để xem timeline và chỉnh sub tiếng Nhật.
+      </div>
+
+      <div id="editorContent" style="display:none;">
+        <div class="card" style="margin-bottom:18px;">
+          <div class="row" style="justify-content:space-between; margin-bottom:12px;">
+            <div>
+              <h2 id="edTitle">Timeline Dự Án</h2>
+              <p class="sub" id="edStats" style="margin-bottom:0;"></p>
+            </div>
+            <div class="row">
+              <button class="btn btn-ghost btn-sm" onclick="saveCurrentPlan()">Lưu Chỉnh Sửa</button>
+              <button class="btn btn-cyan btn-sm" onclick="exportCurrentCapCut()">Xuất Sang CapCut Pro</button>
+              <button class="btn btn-ok btn-sm" onclick="renderCurrentMp4()">Render MP4 (FFmpeg)</button>
+              <a class="btn btn-ghost btn-sm" id="edDownloadSrt" href="#" target="_blank">Tải .SRT Nhật</a>
+            </div>
+          </div>
+
+          <div id="edWarnings" style="margin-bottom:10px; display:flex; flex-direction:column; gap:6px;"></div>
+          <div id="edCleanNotes" style="margin-bottom:10px; display:flex; flex-wrap:wrap; gap:6px;"></div>
+
+          <div class="timeline-box">
+            <div class="track-row">
+              <div class="track-label">Video &lt;8s</div>
+              <div class="track-lane" id="tlVideoLane"></div>
+            </div>
+            <div class="track-row">
+              <div class="track-label">MP3 Nhật</div>
+              <div class="track-lane" id="tlAudioLane"></div>
+            </div>
+            <div class="track-row">
+              <div class="track-label">Sub Nhật</div>
+              <div class="track-lane" id="tlSubLane"></div>
+            </div>
+          </div>
+
+          <div class="progress-box" id="edProgressBox">
+            <div class="row" style="justify-content:space-between;">
+              <strong id="edProgMsg" style="font-size:13px;">Đang render...</strong>
+              <span id="edProgPct" style="font-size:12.5px; color:var(--accent-2); font-weight:700;">0%</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" id="edProgFill"></div></div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="row" style="justify-content:space-between; margin-bottom:12px;">
+              <div>
+                <h2>Chỉnh Sửa Phụ Đề Tiếng Nhật</h2>
+                <p class="sub" style="margin-bottom:0;">Sửa nhanh Kanji/Kana hoặc thời gian trước khi xuất sang CapCut Pro / MP4.</p>
+              </div>
+              <button class="btn btn-ghost btn-sm" onclick="addSubtitleRow()">+ Thêm câu sub</button>
+            </div>
+            <div class="sub-list" id="subEditorList"></div>
+          </div>
+
+          <div class="card">
+            <h2>Style Phụ Đề &amp; Xem Trước</h2>
+            <p class="sub">Áp dụng đồng bộ cho cả track Text của CapCut Pro và bản render FFmpeg MP4.</p>
+            <div class="row" style="align-items:flex-start;">
+              <div style="flex:1; min-width:210px;">
+                <div class="field">
+                  <label>Cỡ chữ (<span id="stSizeVal">9.5</span>)</label>
+                  <input type="range" id="stSize" min="5" max="16" step="0.5" value="9.5" oninput="syncStylePreview()" />
+                </div>
+                <div class="field">
+                  <label>Vị trí dọc Y (<span id="stPosYVal">78%</span> từ trên xuống)</label>
+                  <input type="range" id="stPosY" min="10" max="92" step="1" value="78" oninput="syncStylePreview()" />
+                </div>
+                <div class="row field">
+                  <div>
+                    <label>Màu chữ</label>
+                    <input type="color" id="stColor" value="#ffffff" oninput="syncStylePreview()" />
+                  </div>
+                  <div>
+                    <label>Màu viền</label>
+                    <input type="color" id="stStrokeColor" value="#000000" oninput="syncStylePreview()" />
+                  </div>
+                  <div class="grow">
+                    <label>Độ dày viền (<span id="stStrokeWVal">3.0</span>)</label>
+                    <input type="range" id="stStrokeW" min="0" max="8" step="0.5" value="3.0" oninput="syncStylePreview()" />
+                  </div>
+                </div>
+                <div class="row field">
+                  <label class="check-row" style="flex:1;">
+                    <input type="checkbox" id="stBold" checked onchange="syncStylePreview()" />
+                    <span>Chữ đậm (Bold)</span>
+                  </label>
+                  <label class="check-row" style="flex:1;">
+                    <input type="checkbox" id="stBg" onchange="syncStylePreview()" />
+                    <span>Khung nền mờ</span>
+                  </label>
+                </div>
+                <div class="field" style="padding-top:8px; border-top:1px solid var(--border);">
+                  <label>Cắt bỏ vùng sub gốc dưới đáy source (<span id="edCropBotVal">14%</span>)</label>
+                  <input type="range" id="edCropBot" min="0" max="36" step="1" value="14"
+                    oninput="document.getElementById('edCropBotVal').textContent = this.value + '%'" />
+                </div>
+                <div class="field">
+                  <label>Cắt bỏ vùng thừa trên đỉnh source (<span id="edCropTopVal">0%</span>)</label>
+                  <input type="range" id="edCropTop" min="0" max="28" step="1" value="0"
+                    oninput="document.getElementById('edCropTopVal').textContent = this.value + '%'" />
+                </div>
+              </div>
+
+              <div style="width:190px; flex-shrink:0; text-align:center;">
+                <div class="preview-stage" id="previewStage" style="width:170px; height:302px;">
+                  <div class="preview-sub" id="previewSubText">日本語の字幕プレビュー</div>
+                </div>
+                <div class="hint" id="previewRatioLbl" style="margin-top:6px;">9:16</div>
+              </div>
+            </div>
+
+            <div id="edThumbSection" style="margin-top:16px; padding-top:14px; border-top:1px solid var(--border); display:none;">
+              <h3 style="font-size:14px; font-weight:700; color:#fcd34d; margin-bottom:8px;">Thumbnail Mở Đầu</h3>
+              <div class="row" style="align-items:flex-start;">
+                <img id="edThumbPreview" src="" alt="Thumbnail mở đầu"
+                  style="width:96px; max-height:150px; object-fit:cover; border-radius:8px; border:1px solid var(--border-hi); background:#000;" />
+                <div class="grow">
+                  <div class="field" style="margin-bottom:8px;">
+                    <label style="font-size:12px;">Chữ tiêu đề tiếng Nhật trên Thumbnail</label>
+                    <input type="text" id="edThumbTitle" placeholder="Nhập tiêu đề hook tiếng Nhật..." />
+                  </div>
+                  <div class="row">
+                    <div class="grow">
+                      <select id="edThumbStyle">
+                        <option value="hook_banner">Banner chữ nổi</option>
+                        <option value="cinema_center">Chữ giữa khung</option>
+                        <option value="clean_image">Chỉ ảnh không chữ</option>
+                      </select>
+                    </div>
+                    <input type="color" id="edThumbColor" value="#ffe600" />
+                    <button class="btn btn-ghost btn-sm" onclick="saveCurrentPlan()">Cập nhật Thumbnail</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 4: GENERATED PROJECTS ================= -->
+    <section id="tab-jobs" class="tab-pane">
+      <div class="card">
+        <div class="row" style="justify-content:space-between; margin-bottom:14px;">
+          <div>
+            <h2>Dự Án Đã Tạo &amp; Xuất File</h2>
+            <p class="sub" style="margin-bottom:0;">Mở lại để chỉnh sửa, tải MP4/SRT hoặc mở thư mục CapCut Pro Draft.</p>
+          </div>
+          <button class="btn btn-ghost btn-sm" onclick="loadJobs()">Làm mới</button>
+        </div>
+        <div id="jobsList" style="display:flex; flex-direction:column; gap:12px;"></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    let templates = [];
+    let currentPlan = null;
+    let pollTimer = null;
+
+    function toast(msg, type = 'ok') {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = 'toast show ' + (type === 'err' ? 'err' : 'ok');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove('show'), 4200);
+    }
+
+    function switchTab(name) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === 'tab-' + name));
+      if (name === 'jobs') loadJobs();
+      if (name === 'build') renderTemplateSelect();
+    }
+
+    function setupDropzone(zoneId, inputId, onChange) {
+      const z = document.getElementById(zoneId);
+      const inp = document.getElementById(inputId);
+      ['dragenter', 'dragover'].forEach(ev => z.addEventListener(ev, e => { e.preventDefault(); z.classList.add('dragover'); }));
+      ['dragleave', 'drop'].forEach(ev => z.addEventListener(ev, e => { e.preventDefault(); z.classList.remove('dragover'); }));
+      z.addEventListener('drop', e => {
+        if (e.dataTransfer.files && e.dataTransfer.files.length) {
+          inp.files = e.dataTransfer.files;
+          onChange(inp);
+        }
+      });
+    }
+
+    function onPickRef(inp) {
+      const box = document.getElementById('refChips');
+      box.innerHTML = inp.files.length ? `<span class="chip">${inp.files[0].name}</span>` : '';
+    }
+    function onPickMp3(inp) {
+      const box = document.getElementById('mp3Chips');
+      box.innerHTML = inp.files.length ? `<span class="chip">${inp.files[0].name}</span>` : '';
+    }
+    function onPickSources(inp) {
+      const box = document.getElementById('srcChips');
+      box.innerHTML = Array.from(inp.files).map(f => `<span class="chip">${f.name}</span>`).join('');
+    }
+
+    async function loadStatus() {
+      try {
+        const res = await fetch('/api/status');
+        const st = await res.json();
+        if (st.app_version) {
+          document.getElementById('stVersion').textContent = 'v' + st.app_version + (st.is_frozen ? ' EXE' : '');
+        }
+        const cc = document.getElementById('stCapcut');
+        if (st.capcut_detected) {
+          cc.className = 'pill ok';
+          cc.innerHTML = `<span class="dot"></span>CapCut Pro ${st.capcut_version} Đã Kết Nối`;
+        } else {
+          cc.className = 'pill warn';
+          cc.innerHTML = `<span class="dot"></span>CapCut chưa cài (Xuất Draft rời)`;
+        }
+        const ff = document.getElementById('stFfmpeg');
+        ff.className = st.ffmpeg_ok ? 'pill ok' : 'pill warn';
+        ff.innerHTML = `<span class="dot"></span>${st.ffmpeg_ok ? 'FFmpeg Sẵn Sàng' : 'Thiếu FFmpeg'}`;
+        document.getElementById('stFont').textContent = `JP Font: ${st.windows_jp_font || 'Yu Gothic'}`;
+      } catch (e) {}
+    }
+
+    async function launchCapCut() {
+      const res = await fetch('/api/capcut/launch', { method: 'POST' });
+      if (res.ok) toast('Đang mở CapCut Pro...');
+      else toast('Không tìm thấy CapCut.exe trên máy.', 'err');
+    }
+
+    async function openFolder(path) {
+      await fetch('/api/open-folder', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ path })
+      });
+    }
+
+    // ---------------- TEMPLATES ----------------
+    async function loadTemplates() {
+      const res = await fetch('/api/templates');
+      templates = await res.json();
+      renderTemplatesGrid();
+      renderTemplateSelect();
+    }
+
+    function renderTemplatesGrid() {
+      const grid = document.getElementById('templatesGrid');
+      if (!templates.length) {
+        grid.innerHTML = '<div class="empty-state">Chưa có mẫu nào. Hãy tải lên 1 video mẫu ở trên.</div>';
+        return;
+      }
+      grid.innerHTML = templates.map(t => {
+        const cuts = (t.cut_durations || []).slice(0, 18);
+        const maxC = Math.max(...cuts, 4);
+        const bars = cuts.map(d => {
+          const pct = Math.max(15, Math.round((d / maxC) * 100));
+          return `<div class="rhythm-bar ${d >= 8 ? 'over8' : ''}" style="height:${pct}%" title="${d}s"></div>`;
+        }).join('');
+        const thumb = t.preview_thumbnail
+          ? `<img src="${t.preview_thumbnail}" alt="">`
+          : `<span style="color:var(--muted);font-size:13px;">${t.aspect_ratio} • ${t.width}×${t.height}</span>`;
+        const srcBadge = t.source_type === 'capcut_draft' ? 'CapCut Pro' : (t.source_type === 'reference_video' ? 'Video Mẫu' : 'Preset');
+        return `
+          <div class="tpl-card">
+            <div class="tpl-thumb">
+              ${thumb}
+              <span class="tpl-badge">${srcBadge} • ${t.aspect_ratio}</span>
+            </div>
+            <div class="tpl-body">
+              <div class="tpl-title">${escapeHtml(t.name)}</div>
+              <div class="tpl-meta">
+                <span>${t.width}×${t.height}</span>
+                <span>TB: ${t.avg_cut_duration}s/cắt</span>
+                <span>Sub Y: ${Math.round((t.subtitle_style?.position_y_ratio ?? 0.78) * 100)}%</span>
+                <span style="color:${t.subtitle_style?.color_hex || '#fff'}">■ Màu sub</span>
+              </div>
+              <div class="rhythm-bars" title="Biểu đồ độ dài từng đoạn cắt học được từ mẫu gốc">${bars}</div>
+              <div class="row" style="margin-top:auto; justify-content:space-between;">
+                <button class="btn btn-primary btn-sm" onclick="useTemplateForBuild('${t.id}')">Dùng Mẫu Này</button>
+                <button class="btn btn-danger btn-sm" onclick="deleteTemplate('${t.id}')">Xóa</button>
+              </div>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function renderTemplateSelect() {
+      const sel = document.getElementById('buildTemplateSelect');
+      const prev = sel.value;
+      sel.innerHTML = templates.map(t =>
+        `<option value="${t.id}">${escapeHtml(t.name)} (${t.aspect_ratio} • TB ${t.avg_cut_duration}s/clip)</option>`
+      ).join('');
+      if (prev && templates.some(t => t.id === prev)) sel.value = prev;
+    }
+
+    function useTemplateForBuild(id) {
+      switchTab('build');
+      document.getElementById('buildTemplateSelect').value = id;
+      toast('Đã chọn mẫu! Hãy đưa file MP3 tiếng Nhật và source video vào.');
+    }
+
+    async function learnFromVideo() {
+      const inp = document.getElementById('refFile');
+      if (!inp.files.length) return toast('Hãy chọn 1 video mẫu gốc trước!', 'err');
+      const btn = document.getElementById('btnLearnVideo');
+      btn.disabled = true; btn.textContent = 'Đang phân tích nhịp cắt & style sub...';
+      try {
+        const fd = new FormData();
+        fd.append('file', inp.files[0]);
+        fd.append('name', document.getElementById('refName').value.trim());
+        const res = await fetch('/api/templates/learn-video', { method: 'POST', body: fd });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Lỗi phân tích video mẫu');
+        toast(`Đã học xong mẫu "${data.name}" (${data.cut_durations.length} nhịp cắt)!`);
+        document.getElementById('refName').value = '';
+        inp.value = ''; document.getElementById('refChips').innerHTML = '';
+        await loadTemplates();
+      } catch (e) {
+        toast(e.message, 'err');
+      } finally {
+        btn.disabled = false; btn.textContent = 'Phân Tích & Học Mẫu Gốc';
+      }
+    }
+
+    async function loadCapCutDrafts() {
+      const box = document.getElementById('capcutDraftsList');
+      try {
+        const res = await fetch('/api/capcut/drafts');
+        const list = await res.json();
+        if (!list.length) {
+          box.innerHTML = '<div class="empty-state">Không thấy dự án CapCut nào trên máy.</div>';
+          return;
+        }
+        box.innerHTML = list.map(d => `
+          <div class="capcut-item">
+            <div>
+              <div style="font-size:13.5px; font-weight:700;">${escapeHtml(d.name)}</div>
+              <div style="font-size:12px; color:var(--muted);">${d.width}×${d.height} • ${d.duration}s • ${d.video_segments} video • ${d.text_segments} sub</div>
+            </div>
+            <button class="btn btn-cyan btn-sm" onclick="importCapCutTemplate('${escapeAttr(d.name)}')">Học Mẫu Này</button>
+          </div>`).join('');
+      } catch (e) {
+        box.innerHTML = '<div class="empty-state">Lỗi đọc thư mục CapCut.</div>';
+      }
+    }
+
+    async function importCapCutTemplate(draftName) {
+      try {
+        const res = await fetch('/api/templates/import-capcut', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ draft_name: draftName })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Lỗi nhập từ CapCut');
+        toast(`Đã học style từ CapCut Pro draft "${draftName}"!`);
+        await loadTemplates();
+      } catch (e) { toast(e.message, 'err'); }
+    }
+
+    async function deleteTemplate(id) {
+      if (!confirm('Xóa mẫu này?')) return;
+      await fetch(`/api/templates/${id}`, { method: 'DELETE' });
+      await loadTemplates();
+      toast('Đã xóa mẫu.');
+    }
+
+    // ---------------- AUTO BUILD ----------------
+    async function startBuildJob() {
+      const tplId = document.getElementById('buildTemplateSelect').value;
+      const mp3Inp = document.getElementById('mp3File');
+      const srcInp = document.getElementById('srcFiles');
+      const srtInp = document.getElementById('srtFile');
+
+      if (!tplId) return toast('Chưa chọn mẫu đã học!', 'err');
+      if (!mp3Inp.files.length) return toast('Hãy chọn file MP3 tiếng Nhật!', 'err');
+      if (!srcInp.files.length) return toast('Hãy chọn ít nhất 1 source video gốc!', 'err');
+
+      const fd = new FormData();
+      fd.append('template_id', tplId);
+      fd.append('project_name', document.getElementById('buildProjectName').value.trim() || 'AutoEdit_JP');
+      fd.append('audio_file', mp3Inp.files[0]);
+      for (const f of srcInp.files) fd.append('source_files', f);
+      if (srtInp.files.length) fd.append('srt_file', srtInp.files[0]);
+      fd.append('max_clip_seconds', document.getElementById('maxClipRange').value);
+      fd.append('min_clip_seconds', document.getElementById('minClipRange').value);
+      fd.append('whisper_model', document.getElementById('whisperModel').value);
+      fd.append('enable_subtitles', document.getElementById('optEnableSub').checked);
+      fd.append('align_to_subtitles', document.getElementById('optAlignSub').checked);
+      fd.append('fill_canvas_cover', document.getElementById('optCoverScale').checked);
+      fd.append('auto_export_capcut', document.getElementById('optExportCapcut').checked);
+      fd.append('auto_render_mp4', document.getElementById('optRenderMp4').checked);
+      fd.append('remove_source_subtitles', document.getElementById('optRemoveSub').checked);
+      fd.append('remove_black_bars', document.getElementById('optRemoveBars').checked);
+      fd.append('skip_static_excess', document.getElementById('optSkipStatic').checked);
+      fd.append('min_bottom_sub_crop_pct', document.getElementById('cropBotRange').value);
+      fd.append('extra_top_crop_pct', document.getElementById('cropTopRange').value);
+      fd.append('trim_intro_seconds', document.getElementById('trimIntroSec').value || '0');
+      fd.append('trim_outro_seconds', document.getElementById('trimOutroSec').value || '0');
+      fd.append('enable_opening_thumbnail', document.getElementById('optEnableThumb').checked);
+      fd.append('thumbnail_duration', document.getElementById('thumbDurRange').value || '1.2');
+      fd.append('thumbnail_title', document.getElementById('thumbTitle').value.trim());
+      fd.append('thumbnail_style', document.getElementById('thumbStyle').value);
+      fd.append('thumbnail_color', document.getElementById('thumbColor').value);
+      const thumbInp = document.getElementById('thumbFile');
+      if (thumbInp.files.length) fd.append('thumbnail_file', thumbInp.files[0]);
+
+      const btn = document.getElementById('btnBuild');
+      btn.disabled = true;
+      const box = document.getElementById('buildProgressBox');
+      box.classList.add('show');
+      updateProg('build', 3, 'Đang tải file lên server local...');
+
+      try {
+        const res = await fetch('/api/jobs/build', { method: 'POST', body: fd });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Không thể khởi động job');
+        pollJob(data.job_id, 'build', async (jobData) => {
+          btn.disabled = false;
+          if (jobData.plan) {
+            openPlanInEditor(jobData.plan);
+            switchTab('editor');
+            toast('Dựng xong! Mọi clip < 8s + Sub tiếng Nhật đã sẵn sàng.');
+          }
+        }, () => { btn.disabled = false; });
+      } catch (e) {
+        btn.disabled = false;
+        toast(e.message, 'err');
+      }
+    }
+
+    function updateProg(prefix, pct, msg) {
+      document.getElementById(prefix + 'ProgPct').textContent = pct + '%';
+      document.getElementById(prefix + 'ProgFill').style.width = pct + '%';
+      document.getElementById(prefix + 'ProgMsg').textContent = msg;
+    }
+
+    function pollJob(jobId, prefix, onDone, onError) {
+      clearInterval(pollTimer);
+      pollTimer = setInterval(async () => {
+        try {
+          const res = await fetch(`/api/jobs/${jobId}`);
+          const data = await res.json();
+          const p = data.progress || {};
+          updateProg(prefix, p.percent || 0, p.message || 'Đang xử lý...');
+          if (p.state === 'completed') {
+            clearInterval(pollTimer);
+            if (onDone) onDone(data);
+          } else if (p.state === 'failed') {
+            clearInterval(pollTimer);
+            toast(p.error || p.message || 'Xảy ra lỗi!', 'err');
+            if (onError) onError(data);
+          }
+        } catch (e) {
+          clearInterval(pollTimer);
+          if (onError) onError();
+        }
+      }, 900);
+    }
+
+    // ---------------- EDITOR ----------------
+    function openPlanInEditor(plan) {
+      currentPlan = JSON.parse(JSON.stringify(plan));
+      document.getElementById('editorEmpty').style.display = 'none';
+      document.getElementById('editorContent').style.display = 'block';
+
+      const maxClip = Math.max(...(plan.clips || []).map(c => c.source_duration), 0);
+      const repCount = plan.repeated_clips_count || 0;
+      const repBadge = repCount === 0
+        ? `<span class="badge-lt8">0 cảnh lặp ✓</span>`
+        : `<span class="pill warn" style="padding:2px 8px;">${repCount} cảnh lặp (do source ngắn)</span>`;
+      const thumbBadge = (plan.opening_thumbnail && plan.opening_thumbnail.enabled)
+        ? `<span class="pill accent" style="padding:2px 8px;">Thumbnail ${plan.opening_thumbnail.duration}s ✓</span>`
+        : '';
+      document.getElementById('edTitle').textContent = `${plan.project_name} (${plan.width}×${plan.height})`;
+      document.getElementById('edStats').innerHTML =
+        `Mẫu: <b>${escapeHtml(plan.template_name)}</b> • MP3: <b>${plan.audio_duration.toFixed(1)}s</b> • ` +
+        `<b>${plan.clips.length}</b> đoạn cắt <span class="badge-lt8">Max ${maxClip.toFixed(2)}s &lt; 8s ✓</span> ${repBadge} ${thumbBadge} • ` +
+        `<b>${plan.subtitles.length}</b> câu sub tiếng Nhật` +
+        (plan.capcut_draft_path ? ` • <span style="color:#6ee7b7">Đã xuất CapCut Pro ✓</span>` : '');
+
+      const thumbSec = document.getElementById('edThumbSection');
+      if (plan.opening_thumbnail && plan.opening_thumbnail.enabled) {
+        thumbSec.style.display = 'block';
+        document.getElementById('edThumbPreview').src = `/api/jobs/${plan.job_id}/thumbnail?t=${Date.now()}`;
+        document.getElementById('edThumbTitle').value = plan.opening_thumbnail.title_text || '';
+        document.getElementById('edThumbStyle').value = plan.opening_thumbnail.style_preset || 'hook_banner';
+        document.getElementById('edThumbColor').value = plan.opening_thumbnail.title_color_hex || '#ffe600';
+      } else {
+        thumbSec.style.display = 'none';
+      }
+
+      document.getElementById('edDownloadSrt').href = `/api/jobs/${plan.job_id}/download/srt`;
+
+      const warnBox = document.getElementById('edWarnings');
+      warnBox.innerHTML = (plan.warnings || []).map(w =>
+        `<div class="pill warn" style="display:flex;border-radius:8px;padding:8px 12px;">⚠ ${escapeHtml(w)}</div>`
+      ).join('');
+
+      const cleanBox = document.getElementById('edCleanNotes');
+      cleanBox.innerHTML = (plan.clean_notes || []).map(n =>
+        `<span class="pill ok" style="border-radius:8px;padding:5px 10px;">✂ ${escapeHtml(n)}</span>`
+      ).join('');
+
+      const firstClip = (plan.clips || [])[0];
+      const cbPct = Math.round(((firstClip && firstClip.crop_bottom) || 0) * 100);
+      const ctPct = Math.round(((firstClip && firstClip.crop_top) || 0) * 100);
+      document.getElementById('edCropBot').value = cbPct;
+      document.getElementById('edCropBotVal').textContent = cbPct + '%';
+      document.getElementById('edCropTop').value = ctPct;
+      document.getElementById('edCropTopVal').textContent = ctPct + '%';
+
+      renderVisualTimeline(plan);
+      renderSubtitleEditor();
+      loadStyleInputs(plan.subtitle_style, plan.width, plan.height);
+    }
+
+    function renderVisualTimeline(plan) {
+      const total = Math.max(plan.audio_duration, 1);
+      const vLane = document.getElementById('tlVideoLane');
+      let thumbHtml = '';
+      if (plan.opening_thumbnail && plan.opening_thumbnail.enabled) {
+        const tw = Math.max(1.5, (plan.opening_thumbnail.duration / total) * 100);
+        thumbHtml = `<div class="tl-clip" style="left:0%; width:${tw}%; background:linear-gradient(135deg,#f59e0b,#d97706);"
+          title="Thumbnail mở đầu (${plan.opening_thumbnail.duration}s)">
+          <strong>THUMB (${plan.opening_thumbnail.duration}s)</strong>
+        </div>`;
+      }
+      vLane.innerHTML = thumbHtml + (plan.clips || []).map(c => {
+        const left = (c.target_start / total) * 100;
+        const width = Math.max(0.8, (c.target_duration / total) * 100);
+        return `<div class="tl-clip" style="left:${left}%; width:${width}%"
+          title="#${c.order} ${c.source_name} | Nguồn: ${c.source_start}s → ${(c.source_start + c.source_duration).toFixed(2)}s (${c.source_duration}s < 8s)">
+          <strong>#${c.order} (${c.source_duration.toFixed(1)}s)</strong>
+        </div>`;
+      }).join('');
+
+      document.getElementById('tlAudioLane').innerHTML =
+        `<div class="tl-audio" style="width:100%">🎵 ${escapeHtml(plan.audio_name)} (${plan.audio_duration.toFixed(1)}s)</div>`;
+
+      document.getElementById('tlSubLane').innerHTML = (plan.subtitles || []).map(s => {
+        const left = (s.start / total) * 100;
+        const width = Math.max(0.7, ((s.end - s.start) / total) * 100);
+        return `<div class="tl-sub" style="left:${left}%; width:${width}%" title="${escapeAttr(s.text)}">${escapeHtml(s.text.replace(/\n/g, ' '))}</div>`;
+      }).join('');
+    }
+
+    function renderSubtitleEditor() {
+      const list = document.getElementById('subEditorList');
+      const subs = currentPlan.subtitles || [];
+      if (!subs.length) {
+        list.innerHTML = '<div class="empty-state">Chưa có dòng phụ đề tiếng Nhật nào. Bấm "+ Thêm câu sub" để thêm thủ công.</div>';
+        return;
+      }
+      list.innerHTML = subs.map((s, idx) => `
+        <div class="sub-item">
+          <div class="sub-idx">${idx + 1}</div>
+          <input type="number" step="0.1" value="${s.start}" onchange="updateSubField(${idx}, 'start', parseFloat(this.value))" title="Bắt đầu (giây)" />
+          <input type="number" step="0.1" value="${s.end}" onchange="updateSubField(${idx}, 'end', parseFloat(this.value))" title="Kết thúc (giây)" />
+          <input type="text" value="${escapeAttr(s.text.replace(/\n/g, ' / '))}" onchange="updateSubField(${idx}, 'text', this.value.replace(/\\s*\\/\\s*/g, '\\n'))" placeholder="Nhập sub tiếng Nhật (dùng / để xuống dòng)" />
+          <button class="btn btn-danger btn-sm" style="padding:5px;" onclick="removeSubRow(${idx})">✕</button>
+        </div>`).join('');
+    }
+
+    function updateSubField(idx, field, val) {
+      if (!currentPlan) return;
+      currentPlan.subtitles[idx][field] = val;
+      if (field === 'text' && idx === 0) syncStylePreview();
+      renderVisualTimeline(currentPlan);
+    }
+
+    function addSubtitleRow() {
+      if (!currentPlan) return;
+      const lastEnd = currentPlan.subtitles.length ? currentPlan.subtitles[currentPlan.subtitles.length - 1].end : 0;
+      currentPlan.subtitles.push({
+        index: currentPlan.subtitles.length + 1,
+        start: Number(lastEnd.toFixed(2)),
+        end: Number(Math.min(currentPlan.audio_duration, lastEnd + 2.5).toFixed(2)),
+        text: '新しい字幕テキスト',
+        words: []
+      });
+      renderSubtitleEditor();
+      renderVisualTimeline(currentPlan);
+    }
+
+    function removeSubRow(idx) {
+      currentPlan.subtitles.splice(idx, 1);
+      renderSubtitleEditor();
+      renderVisualTimeline(currentPlan);
+    }
+
+    function loadStyleInputs(st, w, h) {
+      document.getElementById('stSize').value = st.font_size ?? 9.5;
+      document.getElementById('stPosY').value = Math.round((st.position_y_ratio ?? 0.78) * 100);
+      document.getElementById('stColor').value = st.color_hex || '#ffffff';
+      document.getElementById('stStrokeColor').value = st.stroke_color_hex || '#000000';
+      document.getElementById('stStrokeW').value = st.stroke_width ?? 3.0;
+      document.getElementById('stBold').checked = st.bold !== false;
+      document.getElementById('stBg').checked = !!st.bg_enabled;
+
+      const stage = document.getElementById('previewStage');
+      if (w > h) {
+        stage.style.width = '220px'; stage.style.height = '126px';
+        document.getElementById('previewRatioLbl').textContent = `Ngang ${w}×${h}`;
+      } else {
+        stage.style.width = '170px'; stage.style.height = '302px';
+        document.getElementById('previewRatioLbl').textContent = `Dọc ${w}×${h}`;
+      }
+      syncStylePreview();
+    }
+
+    function collectStyleFromInputs() {
+      const base = currentPlan.subtitle_style || {};
+      return {
+        ...base,
+        font_size: parseFloat(document.getElementById('stSize').value),
+        position_y_ratio: parseFloat(document.getElementById('stPosY').value) / 100.0,
+        color_hex: document.getElementById('stColor').value,
+        stroke_color_hex: document.getElementById('stStrokeColor').value,
+        stroke_width: parseFloat(document.getElementById('stStrokeW').value),
+        bold: document.getElementById('stBold').checked,
+        bg_enabled: document.getElementById('stBg').checked,
+      };
+    }
+
+    function syncStylePreview() {
+      if (!currentPlan) return;
+      const st = collectStyleFromInputs();
+      currentPlan.subtitle_style = st;
+      document.getElementById('stSizeVal').textContent = st.font_size.toFixed(1);
+      document.getElementById('stPosYVal').textContent = Math.round(st.position_y_ratio * 100) + '%';
+      document.getElementById('stStrokeWVal').textContent = st.stroke_width.toFixed(1);
+
+      const el = document.getElementById('previewSubText');
+      const sampleText = (currentPlan.subtitles && currentPlan.subtitles[0]?.text) || '日本語の字幕プレビュー';
+      el.textContent = sampleText;
+      el.style.top = (st.position_y_ratio * 100) + '%';
+      el.style.color = st.color_hex;
+      el.style.fontWeight = st.bold ? '800' : '400';
+      el.style.fontSize = Math.max(10, Math.round(st.font_size * 1.45)) + 'px';
+      el.style.background = st.bg_enabled ? 'rgba(0,0,0,0.62)' : 'transparent';
+      const sw = st.stroke_width;
+      el.style.textShadow = sw > 0
+        ? `0 0 ${sw}px ${st.stroke_color_hex}, 1px 1px 0 ${st.stroke_color_hex}, -1px -1px 0 ${st.stroke_color_hex}, 1px -1px 0 ${st.stroke_color_hex}, -1px 1px 0 ${st.stroke_color_hex}`
+        : 'none';
+    }
+
+    async function saveCurrentPlan() {
+      if (!currentPlan) return;
+      currentPlan.subtitle_style = collectStyleFromInputs();
+      const payload = {
+        project_name: currentPlan.project_name,
+        subtitles: currentPlan.subtitles,
+        subtitle_style: currentPlan.subtitle_style,
+        crop_bottom_pct: parseFloat(document.getElementById('edCropBot').value),
+        crop_top_pct: parseFloat(document.getElementById('edCropTop').value),
+      };
+      if (currentPlan.opening_thumbnail && currentPlan.opening_thumbnail.enabled) {
+        payload.thumbnail_title = document.getElementById('edThumbTitle').value.trim();
+        payload.thumbnail_style = document.getElementById('edThumbStyle').value;
+        payload.thumbnail_color = document.getElementById('edThumbColor').value;
+      }
+      const res = await fetch(`/api/jobs/${currentPlan.job_id}/plan`, {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) {
+        currentPlan = await res.json();
+        if (currentPlan.opening_thumbnail && currentPlan.opening_thumbnail.enabled) {
+          document.getElementById('edThumbPreview').src = `/api/jobs/${currentPlan.job_id}/thumbnail?t=${Date.now()}`;
+        }
+        toast('Đã lưu phụ đề tiếng Nhật, style & thumbnail mở đầu!');
+      } else {
+        toast('Lỗi khi lưu chỉnh sửa.', 'err');
+      }
+    }
+
+    async function exportCurrentCapCut() {
+      if (!currentPlan) return;
+      await saveCurrentPlan();
+      const res = await fetch(`/api/jobs/${currentPlan.job_id}/export-capcut`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fill_canvas_cover: true, copy_media: true })
+      });
+      const data = await res.json();
+      if (!res.ok) return toast(data.detail || 'Lỗi xuất CapCut Pro', 'err');
+      currentPlan.capcut_draft_path = data.capcut_draft_path;
+      openPlanInEditor(currentPlan);
+      toast('Đã xuất thẳng sang CapCut Pro! Mở CapCut Pro lên là thấy dự án ở đầu danh sách.');
+    }
+
+    async function renderCurrentMp4() {
+      if (!currentPlan) return;
+      await saveCurrentPlan();
+      const box = document.getElementById('edProgressBox');
+      box.classList.add('show');
+      updateProg('ed', 5, 'Đang khởi động FFmpeg render MP4...');
+      const res = await fetch(`/api/jobs/${currentPlan.job_id}/render-mp4`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ burn_subtitles: true })
+      });
+      if (!res.ok) return toast('Lỗi bắt đầu render MP4', 'err');
+      pollJob(currentPlan.job_id, 'ed', (data) => {
+        if (data.plan) currentPlan = data.plan;
+        toast('Render MP4 hoàn tất! Xem & tải về ở Tab 4.');
+        loadJobs();
+      });
+    }
+
+    // ---------------- JOBS HISTORY ----------------
+    async function loadJobs() {
+      const box = document.getElementById('jobsList');
+      const res = await fetch('/api/jobs');
+      const jobs = await res.json();
+      if (!jobs.length) {
+        box.innerHTML = '<div class="empty-state">Chưa có dự án nào được tạo.</div>';
+        return;
+      }
+      box.innerHTML = jobs.map(j => `
+        <div class="card" style="background:var(--bg-elev); padding:16px;">
+          <div class="row" style="justify-content:space-between; align-items:flex-start;">
+            <div>
+              <div style="font-size:15px; font-weight:700; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                ${escapeHtml(j.project_name)}
+                <span class="badge-lt8">${j.clip_count} clips • Max ${Number(j.max_clip_duration).toFixed(2)}s &lt; 8s ✓</span>
+                ${j.capcut_draft_path ? '<span class="pill ok" style="padding:2px 8px;">CapCut Pro ✓</span>' : ''}
+              </div>
+              <div style="font-size:12.5px; color:var(--muted); margin-top:4px;">
+                Mẫu: ${escapeHtml(j.template_name)} • ${j.width}×${j.height} • MP3: ${Number(j.audio_duration).toFixed(1)}s • ${j.subtitle_count} câu sub Nhật • ${j.created_at}
+              </div>
+              ${j.capcut_draft_path ? `<div style="font-size:11.5px; color:#93c5fd; margin-top:4px;">📁 CapCut Draft: ${escapeHtml(j.capcut_draft_path)}</div>` : ''}
+            </div>
+            <div class="row">
+              <button class="btn btn-primary btn-sm" onclick="openJobById('${j.job_id}')">Mở Editor</button>
+              ${j.capcut_draft_path ? `<button class="btn btn-cyan btn-sm" onclick="openFolder('${escapeAttr(j.capcut_draft_path)}')">Mở Thư Mục CapCut</button>` : ''}
+              ${j.rendered_mp4_path ? `<a class="btn btn-ok btn-sm" href="/api/jobs/${j.job_id}/download/mp4">Tải MP4</a>` : ''}
+              ${j.srt_path ? `<a class="btn btn-ghost btn-sm" href="/api/jobs/${j.job_id}/download/srt">Tải SRT</a>` : ''}
+            </div>
+          </div>
+          ${j.rendered_mp4_path ? `
+            <div style="margin-top:12px;">
+              <video controls preload="metadata" style="max-height:260px; max-width:100%; border-radius:8px; border:1px solid var(--border); background:#000;"
+                src="/api/jobs/${j.job_id}/download/mp4"></video>
+            </div>` : ''}
+        </div>`).join('');
+    }
+
+    async function openJobById(jobId) {
+      const res = await fetch(`/api/jobs/${jobId}`);
+      const data = await res.json();
+      if (data.plan) {
+        openPlanInEditor(data.plan);
+        switchTab('editor');
+      }
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+    function escapeAttr(s) {
+      return escapeHtml(s).replace(/\\/g, '\\\\');
+    }
+
+    // ---------------- AUTO UPDATER ----------------
+    let updPollTimer = null;
+
+    function renderUpdateState(u) {
+      if (!u) return;
+      document.getElementById('chkAutoInstall').checked = u.auto_install !== false;
+      const banner = document.getElementById('updateBanner');
+      const show = u.update_available || u.state === 'downloading' || u.state === 'applying';
+      banner.style.display = show ? 'block' : 'none';
+      if (show) {
+        document.getElementById('updTitle').textContent =
+          u.state === 'applying' ? `Đang cài đặt v${u.latest_version}...` :
+          u.state === 'downloading' ? `Đang tải bản cập nhật v${u.latest_version} (${u.percent || 0}%)` :
+          `Có phiên bản mới v${u.latest_version} (hiện tại v${u.current_version})`;
+        document.getElementById('updMsg').textContent = u.message || '';
+        document.getElementById('updReleaseLink').href = u.release_url || '#';
+        const btn = document.getElementById('btnApplyUpdate');
+        btn.disabled = (u.state === 'downloading' || u.state === 'applying');
+      }
+      if (u.state === 'downloading' || u.state === 'applying') {
+        if (!updPollTimer) {
+          updPollTimer = setInterval(async () => {
+            try {
+              const r = await fetch('/api/update/status');
+              renderUpdateState(await r.json());
+            } catch (e) {
+              // Server exited to apply update and relaunch
+              document.getElementById('updMsg').textContent = 'Đang khởi động lại phiên bản mới... Vui lòng tải lại trang sau vài giây.';
+              clearInterval(updPollTimer); updPollTimer = null;
+            }
+          }, 1200);
+        }
+      } else if (updPollTimer) {
+        clearInterval(updPollTimer); updPollTimer = null;
+      }
+    }
+
+    async function pollUpdateStatusOnce() {
+      try {
+        const res = await fetch('/api/update/status');
+        renderUpdateState(await res.json());
+      } catch (e) {}
+    }
+
+    async function checkUpdateNow() {
+      const btn = document.getElementById('btnCheckUpdate');
+      btn.disabled = true; btn.textContent = 'Đang kiểm tra...';
+      try {
+        const res = await fetch('/api/update/check', { method: 'POST' });
+        const u = await res.json();
+        renderUpdateState(u);
+        if (u.update_available) toast(`Có bản mới v${u.latest_version}! Bấm Cập Nhật để nâng cấp.`);
+        else if (u.state === 'error') toast(u.message, 'err');
+        else toast(u.message || 'Bạn đang dùng phiên bản mới nhất.');
+      } catch (e) {
+        toast('Không kiểm tra được cập nhật.', 'err');
+      } finally {
+        btn.disabled = false; btn.textContent = 'Kiểm tra cập nhật';
+      }
+    }
+
+    async function applyUpdateNow() {
+      try {
+        const res = await fetch('/api/update/apply', { method: 'POST' });
+        const u = await res.json();
+        renderUpdateState(u);
+        toast('Đang tải và cài bản cập nhật mới...');
+      } catch (e) {
+        toast('Lỗi khi cập nhật.', 'err');
+      }
+    }
+
+    async function toggleAutoInstall(val) {
+      await fetch('/api/update/settings', {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ auto_install: val })
+      });
+      toast(val ? 'Đã bật tự động cập nhật khi có bản release mới.' : 'Đã tắt tự động cài đặt cập nhật.');
+    }
+
+    // Boot
+    setupDropzone('refDrop', 'refFile', onPickRef);
+    setupDropzone('mp3Drop', 'mp3File', onPickMp3);
+    setupDropzone('srcDrop', 'srcFiles', onPickSources);
+    loadStatus();
+    loadTemplates();
+    loadCapCutDrafts();
+    setTimeout(pollUpdateStatusOnce, 3500);
+  </script>
+</body>
+</html>

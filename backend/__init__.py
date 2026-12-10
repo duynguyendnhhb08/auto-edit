@@ -1,0 +1,1 @@
+"""AutoEdit Studio backend package."""

@@ -1,0 +1,85 @@
+name: Build & Release Windows EXE
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v1.0.0)"
+        required: false
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+
+      - name: Run automated tests
+        run: |
+          pytest -v tests/test_end_to_end.py
+
+      - name: Build standalone AutoEditStudio.exe
+        run: |
+          python build_exe.py
+
+      - name: Verify EXE starts and responds
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath ".\dist\AutoEditStudio.exe" -ArgumentList "--host","127.0.0.1","--port","8799","--no-browser" -PassThru -NoNewWindow
+          $ok = $false
+          for ($i = 0; $i -lt 30; $i++) {
+            Start-Sleep -Seconds 2
+            try {
+              $r = Invoke-RestMethod -Uri "http://127.0.0.1:8799/api/status" -TimeoutSec 3
+              if ($r.ffmpeg_ok -eq $true) {
+                Write-Host "EXE Health OK! Version:" $r.app_version "Frozen:" $r.is_frozen
+                $ok = $true
+                break
+              }
+            } catch {}
+          }
+          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+          if (-not $ok) { throw "AutoEditStudio.exe failed startup verification!" }
+
+      - name: Upload Build Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AutoEditStudio-win64
+          path: dist/AutoEditStudio.exe
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            dist/AutoEditStudio.exe
+          body: |
+            ## AutoEdit Studio — Bản phát hành Windows độc lập (Portable EXE)
+
+            Chỉ cần tải **`AutoEditStudio.exe`** và nhấp đúp chạy trực tiếp trên mọi máy Windows 10/11 — **không cần cài Python hay FFmpeg**.
+
+            ### Tính năng nổi bật
+            - Học phong cách từ Video mẫu gốc hoặc nhập trực tiếp từ **CapCut Pro**.
+            - Tạo **Thumbnail mở đầu** (tự chọn khung hình nét nhất + tiêu đề tiếng Nhật nổi bật).
+            - Tự động cắt gọt phần thừa (intro/outro/cảnh tĩnh/viền đen) và **cắt bỏ vùng sub gốc** của source.
+            - Khóa cứng mọi đoạn cắt từ source gốc **< 8 giây**, ưu tiên **không lặp cảnh**.
+            - Tự động nhận diện giọng nói tạo **phụ đề tiếng Nhật** (Whisper) + xuất thẳng **CapCut Pro** & **MP4**.
+            - **Tự động kiểm tra & cài bản cập nhật mới** ngay khi có GitHub Release mới.
