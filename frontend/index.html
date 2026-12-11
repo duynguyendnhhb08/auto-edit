@@ -521,6 +521,77 @@
             <div class="hint">Tool sẽ tự quét thêm hardsub thực tế trên source và cắt cao hơn mức tối thiểu nếu sub gốc nằm cao hơn.</div>
           </div>
 
+          <div class="field" style="padding:12px; border-radius:10px; background:rgba(16,185,129,0.06); border:1px solid rgba(16,185,129,0.38);">
+            <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+              <strong style="font-size:13.5px; color:#6ee7b7;">Âm Thanh Nền (Tiếng Ồn Trắng) &amp; Sound Effects</strong>
+              <span class="badge-lt8">Tự động BẬT</span>
+            </div>
+
+            <div class="row" style="margin-bottom:8px;">
+              <label class="check-row" style="flex:1;">
+                <input type="checkbox" id="optWhiteNoise" checked />
+                <span>Nền tiếng ồn trắng nhỏ (giữ không gian âm thanh mượt)</span>
+              </label>
+            </div>
+            <div class="row" style="margin-bottom:10px;">
+              <div class="grow">
+                <label style="font-size:12px;">Loại tiếng ồn nền</label>
+                <select id="noiseType">
+                  <option value="soft_white" selected>Tiếng ồn trắng êm (Soft White — Khuyên dùng)</option>
+                  <option value="pink_warm">Tiếng ồn hồng ấm (Pink Room Tone)</option>
+                  <option value="soft_rain">Mưa nhẹ thư giãn (Soft Rain Ambient)</option>
+                  <option value="vinyl_crackle">Lo-fi Vinyl nhẹ (Ấm cổ điển)</option>
+                </select>
+              </div>
+              <div style="width:130px;">
+                <label style="font-size:12px;">Âm lượng nền: <strong id="noiseVolLbl">8%</strong></label>
+                <input type="range" id="noiseVolRange" min="1" max="25" step="1" value="8"
+                  oninput="document.getElementById('noiseVolLbl').textContent = this.value + '%'" />
+              </div>
+              <button type="button" class="btn btn-ghost btn-sm" style="margin-top:16px;" onclick="previewNoise()">▶ Nghe thử</button>
+            </div>
+
+            <div style="border-top:1px solid rgba(255,255,255,0.08); padding-top:10px;">
+              <label class="check-row" style="margin-bottom:8px;">
+                <input type="checkbox" id="optEnableSfx" checked />
+                <span>Tự động chèn Sound Effects (SFX) hấp dẫn vào timeline (xuất tách track riêng trong CapCut Pro)</span>
+              </label>
+              <div class="row" style="margin-bottom:8px;">
+                <label class="check-row" style="flex:1; padding:6px 8px; font-size:12px;">
+                  <input type="checkbox" id="optSfxIntro" checked />
+                  <span>Intro Boom (0s)</span>
+                </label>
+                <label class="check-row" style="flex:1; padding:6px 8px; font-size:12px;">
+                  <input type="checkbox" id="optSfxCuts" checked />
+                  <span>Whoosh cắt cảnh</span>
+                </label>
+                <label class="check-row" style="flex:1; padding:6px 8px; font-size:12px;">
+                  <input type="checkbox" id="optSfxSub" checked />
+                  <span>Chime/Pop nhấn sub</span>
+                </label>
+              </div>
+              <div class="row" style="margin-bottom:6px;">
+                <div class="grow">
+                  <label style="font-size:12px;">Âm lượng SFX: <strong id="sfxVolLbl">45%</strong></label>
+                  <input type="range" id="sfxVolRange" min="10" max="90" step="5" value="45"
+                    oninput="document.getElementById('sfxVolLbl').textContent = this.value + '%'" />
+                </div>
+                <div class="grow">
+                  <label style="font-size:12px;">Khoảng cách tối thiểu giữa SFX: <strong id="sfxGapLbl">2.8s</strong></label>
+                  <input type="range" id="sfxGapRange" min="1.5" max="7.0" step="0.1" value="2.8"
+                    oninput="document.getElementById('sfxGapLbl').textContent = parseFloat(this.value).toFixed(1) + 's'" />
+                </div>
+              </div>
+              <div class="row" style="gap:6px;">
+                <span style="font-size:11.5px; color:var(--muted);">Nghe thử SFX:</span>
+                <button type="button" class="btn btn-ghost btn-sm" style="padding:4px 9px;font-size:11.5px;" onclick="previewSfx('intro_boom')">▶ Boom</button>
+                <button type="button" class="btn btn-ghost btn-sm" style="padding:4px 9px;font-size:11.5px;" onclick="previewSfx('whoosh')">▶ Whoosh</button>
+                <button type="button" class="btn btn-ghost btn-sm" style="padding:4px 9px;font-size:11.5px;" onclick="previewSfx('pop')">▶ Pop</button>
+                <button type="button" class="btn btn-ghost btn-sm" style="padding:4px 9px;font-size:11.5px;" onclick="previewSfx('chime')">▶ Chime</button>
+              </div>
+            </div>
+          </div>
+
           <div class="field" style="display:flex; flex-direction:column; gap:8px;">
             <label class="check-row">
               <input type="checkbox" id="optEnableSub" checked />
@@ -596,6 +667,10 @@
               <div class="track-label">Sub Nhật</div>
               <div class="track-lane" id="tlSubLane"></div>
             </div>
+            <div class="track-row">
+              <div class="track-label">SFX &amp; Nền</div>
+              <div class="track-lane" id="tlSfxLane"></div>
+            </div>
           </div>
 
           <div class="progress-box" id="edProgressBox">
@@ -665,6 +740,28 @@
                   <label>Cắt bỏ vùng thừa trên đỉnh source (<span id="edCropTopVal">0%</span>)</label>
                   <input type="range" id="edCropTop" min="0" max="28" step="1" value="0"
                     oninput="document.getElementById('edCropTopVal').textContent = this.value + '%'" />
+                </div>
+                <div class="field" style="padding-top:8px; border-top:1px solid var(--border);">
+                  <div class="row" style="margin-bottom:6px;">
+                    <label class="check-row" style="flex:1; padding:6px 8px; font-size:12px;">
+                      <input type="checkbox" id="edWhiteNoise" checked />
+                      <span>Tiếng ồn trắng (<span id="edNoiseVolVal">8%</span>)</span>
+                    </label>
+                    <label class="check-row" style="flex:1; padding:6px 8px; font-size:12px;">
+                      <input type="checkbox" id="edEnableSfx" checked />
+                      <span>SFX (<span id="edSfxVolVal">45%</span>)</span>
+                    </label>
+                  </div>
+                  <div class="row">
+                    <div class="grow">
+                      <input type="range" id="edNoiseVol" min="1" max="25" step="1" value="8"
+                        oninput="document.getElementById('edNoiseVolVal').textContent = this.value + '%'" title="Âm lượng nền tiếng ồn trắng" />
+                    </div>
+                    <div class="grow">
+                      <input type="range" id="edSfxVol" min="10" max="90" step="5" value="45"
+                        oninput="document.getElementById('edSfxVolVal').textContent = this.value + '%'" title="Âm lượng Sound Effects" />
+                    </div>
+                  </div>
                 </div>
               </div>
 
@@ -971,6 +1068,15 @@
       fd.append('thumbnail_color', document.getElementById('thumbColor').value);
       const thumbInp = document.getElementById('thumbFile');
       if (thumbInp.files.length) fd.append('thumbnail_file', thumbInp.files[0]);
+      fd.append('enable_white_noise', document.getElementById('optWhiteNoise').checked);
+      fd.append('noise_type', document.getElementById('noiseType').value);
+      fd.append('noise_volume_pct', document.getElementById('noiseVolRange').value);
+      fd.append('enable_sfx', document.getElementById('optEnableSfx').checked);
+      fd.append('sfx_volume_pct', document.getElementById('sfxVolRange').value);
+      fd.append('sfx_on_intro', document.getElementById('optSfxIntro').checked);
+      fd.append('sfx_on_cuts', document.getElementById('optSfxCuts').checked);
+      fd.append('sfx_on_sub_emphasis', document.getElementById('optSfxSub').checked);
+      fd.append('sfx_min_gap_seconds', document.getElementById('sfxGapRange').value);
 
       const btn = document.getElementById('btnBuild');
       btn.disabled = true;
@@ -1039,12 +1145,27 @@
       const thumbBadge = (plan.opening_thumbnail && plan.opening_thumbnail.enabled)
         ? `<span class="pill accent" style="padding:2px 8px;">Thumbnail ${plan.opening_thumbnail.duration}s ✓</span>`
         : '';
+      const ad = plan.audio_design;
+      const sfxBadge = ad
+        ? `<span class="pill ok" style="padding:2px 8px;">${ad.enable_white_noise ? 'Nền trắng ' + Math.round((ad.noise_volume || 0) * 100) + '%' : 'Tắt nền'} • ${(ad.sfx_events || []).length} SFX</span>`
+        : '';
       document.getElementById('edTitle').textContent = `${plan.project_name} (${plan.width}×${plan.height})`;
       document.getElementById('edStats').innerHTML =
         `Mẫu: <b>${escapeHtml(plan.template_name)}</b> • MP3: <b>${plan.audio_duration.toFixed(1)}s</b> • ` +
-        `<b>${plan.clips.length}</b> đoạn cắt <span class="badge-lt8">Max ${maxClip.toFixed(2)}s &lt; 8s ✓</span> ${repBadge} ${thumbBadge} • ` +
+        `<b>${plan.clips.length}</b> đoạn cắt <span class="badge-lt8">Max ${maxClip.toFixed(2)}s &lt; 8s ✓</span> ${repBadge} ${thumbBadge} ${sfxBadge} • ` +
         `<b>${plan.subtitles.length}</b> câu sub tiếng Nhật` +
         (plan.capcut_draft_path ? ` • <span style="color:#6ee7b7">Đã xuất CapCut Pro ✓</span>` : '');
+
+      if (ad) {
+        document.getElementById('edWhiteNoise').checked = !!ad.enable_white_noise;
+        const nv = Math.round((ad.noise_volume ?? 0.08) * 100);
+        document.getElementById('edNoiseVol').value = nv;
+        document.getElementById('edNoiseVolVal').textContent = nv + '%';
+        document.getElementById('edEnableSfx').checked = !!ad.enable_sfx;
+        const sv = Math.round((ad.sfx_volume ?? 0.45) * 100);
+        document.getElementById('edSfxVol').value = sv;
+        document.getElementById('edSfxVolVal').textContent = sv + '%';
+      }
 
       const thumbSec = document.getElementById('edThumbSection');
       if (plan.opening_thumbnail && plan.opening_thumbnail.enabled) {
@@ -1110,6 +1231,21 @@
         const width = Math.max(0.7, ((s.end - s.start) / total) * 100);
         return `<div class="tl-sub" style="left:${left}%; width:${width}%" title="${escapeAttr(s.text)}">${escapeHtml(s.text.replace(/\n/g, ' '))}</div>`;
       }).join('');
+
+      const sfxLane = document.getElementById('tlSfxLane');
+      const ad = plan.audio_design;
+      let sfxHtml = '';
+      if (ad && ad.enable_white_noise) {
+        sfxHtml += `<div style="position:absolute;inset:12px 0;background:rgba(148,163,184,0.16);border-top:1px dashed rgba(148,163,184,0.45);font-size:10px;color:#94a3b8;padding:0 8px;display:flex;align-items:center;">〰 Nền ${escapeHtml(ad.noise_type)} (${Math.round((ad.noise_volume || 0) * 100)}%)</div>`;
+      }
+      if (ad && ad.enable_sfx && ad.sfx_events) {
+        sfxHtml += ad.sfx_events.map(ev => {
+          const left = (ev.start / total) * 100;
+          const width = Math.max(1.8, (ev.duration / total) * 100);
+          return `<div class="tl-sub" style="left:${left}%; width:${width}%; background:rgba(16,185,129,0.45); border-color:#34d399; color:#ecfdf5; font-weight:700;" title="${escapeAttr(ev.label)} (${ev.start}s)">${escapeHtml(ev.sfx_type.toUpperCase())}</div>`;
+        }).join('');
+      }
+      sfxLane.innerHTML = sfxHtml;
     }
 
     function renderSubtitleEditor() {
@@ -1221,6 +1357,10 @@
         subtitle_style: currentPlan.subtitle_style,
         crop_bottom_pct: parseFloat(document.getElementById('edCropBot').value),
         crop_top_pct: parseFloat(document.getElementById('edCropTop').value),
+        enable_white_noise: document.getElementById('edWhiteNoise').checked,
+        noise_volume_pct: parseFloat(document.getElementById('edNoiseVol').value),
+        enable_sfx: document.getElementById('edEnableSfx').checked,
+        sfx_volume_pct: parseFloat(document.getElementById('edSfxVol').value),
       };
       if (currentPlan.opening_thumbnail && currentPlan.opening_thumbnail.enabled) {
         payload.thumbnail_title = document.getElementById('edThumbTitle').value.trim();
@@ -1326,6 +1466,24 @@
     }
     function escapeAttr(s) {
       return escapeHtml(s).replace(/\\/g, '\\\\');
+    }
+
+    // ---------------- AUDIO PREVIEW ----------------
+    let previewAudioEl = null;
+    function _playPreviewUrl(url, vol = 0.7) {
+      if (previewAudioEl) { previewAudioEl.pause(); previewAudioEl = null; }
+      previewAudioEl = new Audio(url);
+      previewAudioEl.volume = Math.max(0.05, Math.min(1.0, vol));
+      previewAudioEl.play().catch(() => toast('Không phát được âm thanh mẫu.', 'err'));
+    }
+    function previewNoise() {
+      const nt = document.getElementById('noiseType').value;
+      const vol = Math.min(1.0, (parseFloat(document.getElementById('noiseVolRange').value) / 100) * 3.0);
+      _playPreviewUrl(`/api/audio/preview/noise/${nt}`, vol);
+    }
+    function previewSfx(stype) {
+      const vol = Math.min(1.0, parseFloat(document.getElementById('sfxVolRange').value) / 100);
+      _playPreviewUrl(`/api/audio/preview/sfx/${stype}`, vol);
     }
 
     // ---------------- AUTO UPDATER ----------------

@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 APP_NAME = "AutoEditStudio"
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.1.0"
 GITHUB_REPO = "duynguyendnhhb08/auto-edit"
 GITHUB_RELEASES_API = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
 GITHUB_RELEASES_WEB = f"https://github.com/{GITHUB_REPO}/releases"

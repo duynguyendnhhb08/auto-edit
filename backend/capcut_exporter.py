@@ -851,6 +851,137 @@ def export_to_capcut_draft(
     audio_seg["volume"] = 1.0
     audio_seg["extra_material_refs"] = [a_speed_id, a_scm_id, a_vsep_id]
 
+    # --- 2b. Optional Background White Noise Track & Sound Effects Track ---
+    extra_audio_tracks: list[dict] = []
+    audio_mat_cache: dict[str, tuple[str, int]] = {}
+
+    def _register_audio_material(staged_wav: Path, audio_type: str = "sound_effect") -> tuple[str, int]:
+        nonlocal total_media_bytes
+        key = str(staged_wav.resolve())
+        if key in audio_mat_cache:
+            return audio_mat_cache[key]
+        ainfo = probe_media(staged_wav)
+        total_media_bytes += ainfo.file_size
+        mid = _uid()
+        dur_us = _us(ainfo.duration)
+        materials["audios"].append(
+            {
+                "id": mid,
+                "name": staged_wav.name,
+                "path": staged_wav.as_posix(),
+                "type": audio_type,
+                "duration": dur_us,
+                "category_id": "",
+                "category_name": "local",
+                "check_flag": 1,
+                "effect_id": "",
+                "formula_id": "",
+                "intensifies_path": "",
+                "local_material_id": str(uuid.uuid4()),
+                "music_id": str(uuid.uuid4()),
+                "request_id": "",
+                "resource_id": "",
+                "source_platform": 0,
+                "team_id": "",
+                "text_id": "",
+                "tone_category_id": "",
+                "tone_category_name": "",
+                "tone_effect_id": "",
+                "tone_effect_name": "",
+                "tone_speaker": "",
+                "tone_type": "",
+                "video_id": "",
+                "wave_points": [],
+            }
+        )
+        meta_media_entries.append(
+            {
+                "create_time": now_sec,
+                "duration": dur_us,
+                "extra_info": staged_wav.name,
+                "file_Path": staged_wav.as_posix(),
+                "height": 0,
+                "id": str(uuid.uuid4()),
+                "import_time": now_sec,
+                "import_time_ms": now_us,
+                "metetype": "music",
+                "roughcut_time_range": {"duration": dur_us, "start": 0},
+                "sub_time_range": {"duration": -1, "start": -1},
+                "type": 0,
+                "width": 0,
+            }
+        )
+        audio_mat_cache[key] = (mid, dur_us)
+        return mid, dur_us
+
+    def _make_audio_seg(mat_id: str, start_us: int, dur_us: int, volume: float) -> dict:
+        sp_id, sc_id, vs_id = _uid(), _uid(), _uid()
+        materials["speeds"].append({"id": sp_id, "type": "speed", "mode": 0, "speed": 1.0, "curve_speed": None})
+        materials["sound_channel_mappings"].append(
+            {"id": sc_id, "type": "", "audio_channel_mapping": 0, "is_config_open": False}
+        )
+        materials["vocal_separations"].append(
+            {"id": vs_id, "type": "vocal_separation", "choice": 0, "production_path": "", "removed_sounds": [], "time_range": None}
+        )
+        seg = _base_segment_fields(seg_id=_uid(), material_id=mat_id, target_start_us=start_us, target_dur_us=dur_us)
+        seg["source_timerange"] = {"start": 0, "duration": dur_us}
+        seg["volume"] = round(float(volume), 4)
+        seg["last_nonzero_volume"] = round(max(0.05, float(volume)), 4)
+        seg["extra_material_refs"] = [sp_id, sc_id, vs_id]
+        return seg
+
+    ad = plan.audio_design
+    if ad is not None:
+        # Track: Subtle White Noise Background Bed
+        if ad.enable_white_noise and ad.noise_volume > 0.001 and ad.noise_file_path and Path(ad.noise_file_path).exists():
+            staged_noise = _stage_media(ad.noise_file_path)
+            n_mat_id, n_dur_us = _register_audio_material(staged_noise, audio_type="music")
+            use_dur_us = min(n_dur_us, total_dur_us) if n_dur_us > 0 else total_dur_us
+            if use_dur_us > 0:
+                extra_audio_tracks.append(
+                    {
+                        "id": _uid(),
+                        "type": "audio",
+                        "attribute": 0,
+                        "flag": 0,
+                        "is_default_name": False,
+                        "name": "White Noise Ambience",
+                        "segments": [_make_audio_seg(n_mat_id, 0, use_dur_us, ad.noise_volume)],
+                    }
+                )
+
+        # Track: Engaging Sound Effects (placed at exact timeline timestamps, zero overlap)
+        if ad.enable_sfx and ad.sfx_events:
+            sfx_segments: list[dict] = []
+            sorted_ev = sorted(ad.sfx_events, key=lambda e: e.start)
+            for idx, ev in enumerate(sorted_ev):
+                if not ev.file_path or not Path(ev.file_path).exists() or ev.volume <= 0.001:
+                    continue
+                staged_sfx = _stage_media(ev.file_path)
+                s_mat_id, s_dur_us = _register_audio_material(staged_sfx, audio_type="sound_effect")
+                ev_start_us = _us(ev.start)
+                ev_dur_us = min(_us(ev.duration), s_dur_us) if s_dur_us > 0 else _us(ev.duration)
+                # Prevent overlap with next SFX on the same CapCut audio track
+                if idx + 1 < len(sorted_ev):
+                    next_start_us = _us(sorted_ev[idx + 1].start)
+                    if ev_start_us + ev_dur_us > next_start_us - 20_000:
+                        ev_dur_us = max(50_000, next_start_us - ev_start_us - 20_000)
+                if ev_start_us < total_dur_us and ev_dur_us >= 50_000:
+                    sfx_segments.append(_make_audio_seg(s_mat_id, ev_start_us, ev_dur_us, ev.volume))
+
+            if sfx_segments:
+                extra_audio_tracks.append(
+                    {
+                        "id": _uid(),
+                        "type": "audio",
+                        "attribute": 0,
+                        "flag": 0,
+                        "is_default_name": False,
+                        "name": "Sound Effects",
+                        "segments": sfx_segments,
+                    }
+                )
+
     # --- 3. Japanese Subtitle Track ---
     font_path = plan.subtitle_style.capcut_font_path or detect_capcut_jp_font()
     capcut_y = round(1.0 - 2.0 * float(plan.subtitle_style.position_y_ratio), 4)
@@ -906,6 +1037,7 @@ def export_to_capcut_draft(
             "name": "",
             "segments": [audio_seg],
         },
+        *extra_audio_tracks,
     ]
     if text_segments:
         tracks.append(

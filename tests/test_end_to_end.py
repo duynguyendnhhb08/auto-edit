@@ -16,6 +16,7 @@ from backend.media_utils import probe_media
 from backend.models import OpeningThumbnailConfig, SubtitleEntry, SubtitleStyle, SubtitleWord, TimelinePlan
 from backend.server import app
 from backend.smart_cutter import assemble_clips_under_8s, plan_target_slot_durations
+from backend.sound_designer import build_audio_design_for_plan
 from backend.source_cleaner import detect_source_crop
 from backend.style_learner import delete_template, learn_from_video
 from backend.thumbnail_builder import extract_best_thumbnail_frame, render_opening_thumbnail_assets
@@ -205,6 +206,23 @@ def test_full_pipeline_capcut_export_and_mp4_render(tmp_path: Path):
     )
     assert thumb_cfg.card_image_path and Path(thumb_cfg.card_image_path).exists()
 
+    # 2c. Build subtle background white noise + engaging SFX
+    audio_design = build_audio_design_for_plan(
+        audio_duration=14.0,
+        clips=clips,
+        subtitles=subs,
+        opening_thumbnail=thumb_cfg,
+        out_dir=tmp_path / "audio_fx",
+        enable_white_noise=True,
+        noise_type="soft_white",
+        noise_volume=0.08,
+        enable_sfx=True,
+        sfx_volume=0.45,
+    )
+    assert audio_design.noise_file_path and Path(audio_design.noise_file_path).exists()
+    assert len(audio_design.sfx_events) >= 2
+    assert any(e.sfx_type == "intro_boom" for e in audio_design.sfx_events)
+
     plan = TimelinePlan(
         job_id="test_e2e_job",
         project_name="E2E_JP_Project",
@@ -218,6 +236,7 @@ def test_full_pipeline_capcut_export_and_mp4_render(tmp_path: Path):
         audio_duration=14.0,
         max_clip_seconds=6.5,
         opening_thumbnail=thumb_cfg,
+        audio_design=audio_design,
         clips=clips,
         subtitles=subs,
         subtitle_style=SubtitleStyle(font_size=9.5, color_hex="#FFFFFF", stroke_color_hex="#000000"),
@@ -239,12 +258,15 @@ def test_full_pipeline_capcut_export_and_mp4_render(tmp_path: Path):
 
     dc = json.loads((draft_dir / "draft_content.json").read_text(encoding="utf-8"))
     track_types = [t["type"] for t in dc["tracks"]]
-    # video + audio + JP subtitle text track + editable Thumbnail Title text track
-    assert track_types == ["video", "audio", "text", "text"]
+    # video + 3 audio tracks (Voice MP3, White Noise Ambience, Sound Effects) + 2 text tracks (JP Sub + Thumbnail Title)
+    assert track_types == ["video", "audio", "audio", "audio", "text", "text"]
     assert len(dc["tracks"][0]["segments"]) == len(clips) + 1  # +1 for opening thumbnail clip at 0.0s
     assert dc["tracks"][0]["segments"][0]["target_timerange"]["start"] == 0
     assert dc["tracks"][0]["segments"][0]["target_timerange"]["duration"] == 1_200_000
-    assert len(dc["tracks"][2]["segments"]) == len(subs)
+    assert dc["tracks"][2]["name"] == "White Noise Ambience"
+    assert dc["tracks"][3]["name"] == "Sound Effects"
+    assert len(dc["tracks"][3]["segments"]) >= 2
+    assert len(dc["tracks"][4]["segments"]) == len(subs)
     assert (draft_dir / "Resources" / "media" / "opening_thumbnail.mp4").exists()
     # Check every CapCut video segment duration is strictly < 8,000,000 us
     for vseg in dc["tracks"][0]["segments"]:
@@ -322,6 +344,14 @@ def test_api_status_and_templates():
     assert r3.status_code == 200
     u = r3.json()
     assert u["current_version"] == st["app_version"]
+
+    r4 = client.get("/api/audio/preview/noise/soft_white")
+    assert r4.status_code == 200
+    assert len(r4.content) > 10_000
+
+    r5 = client.get("/api/audio/preview/sfx/whoosh")
+    assert r5.status_code == 200
+    assert len(r5.content) > 5_000
 
 
 def test_updater_semver_comparison():

@@ -103,6 +103,31 @@ class OpeningThumbnailConfig(BaseModel):
     style_preset: Literal["hook_banner", "cinema_center", "clean_image"] = "hook_banner"
 
 
+class SoundEffectEvent(BaseModel):
+    id: str
+    sfx_type: Literal["intro_boom", "whoosh", "whoosh_soft", "pop", "chime", "riser"]
+    label: str
+    start: float  # seconds on timeline
+    duration: float
+    volume: float = Field(default=0.45, ge=0.0, le=1.5)
+    file_path: Optional[str] = None
+
+
+class AudioDesignConfig(BaseModel):
+    enable_white_noise: bool = True
+    noise_type: Literal["soft_white", "pink_warm", "soft_rain", "vinyl_crackle"] = "soft_white"
+    noise_volume: float = Field(default=0.08, ge=0.0, le=0.40)  # subtle background bed (~ -22 to -30 dB)
+    noise_file_path: Optional[str] = None
+
+    enable_sfx: bool = True
+    sfx_volume: float = Field(default=0.45, ge=0.0, le=1.2)
+    sfx_on_intro: bool = True
+    sfx_on_cuts: bool = True
+    sfx_on_sub_emphasis: bool = True
+    sfx_min_gap_seconds: float = Field(default=2.8, ge=1.0, le=12.0)
+    sfx_events: list[SoundEffectEvent] = Field(default_factory=list)
+
+
 class TimelinePlan(BaseModel):
     job_id: str
     project_name: str
@@ -116,6 +141,7 @@ class TimelinePlan(BaseModel):
     audio_duration: float
     max_clip_seconds: float = Field(default=DEFAULT_MAX_CLIP_SECONDS, gt=0.5, le=HARD_MAX_CLIP_SECONDS)
     opening_thumbnail: Optional[OpeningThumbnailConfig] = None
+    audio_design: Optional[AudioDesignConfig] = None
     clips: list[TimelineClip] = Field(default_factory=list)
     subtitles: list[SubtitleEntry] = Field(default_factory=list)
     subtitle_style: SubtitleStyle = Field(default_factory=SubtitleStyle)

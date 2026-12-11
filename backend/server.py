@@ -42,6 +42,7 @@ from .ffmpeg_renderer import render_plan_to_mp4
 from .media_utils import probe_media
 from .models import OpeningThumbnailConfig, StyleTemplate, SubtitleEntry, SubtitleStyle, TimelinePlan
 from .smart_cutter import assemble_clips_under_8s
+from .sound_designer import build_audio_design_for_plan, synthesize_noise_bed, synthesize_sfx
 from .thumbnail_builder import extract_best_thumbnail_frame, render_opening_thumbnail_assets
 from .style_learner import (
     delete_template,
@@ -197,6 +198,32 @@ def api_update_settings(req: UpdateSettingsRequest):
     return save_updater_settings(auto_check=req.auto_check, auto_install=req.auto_install)
 
 
+# ---------------- Audio & SFX Preview ----------------
+
+@app.get("/api/audio/preview/noise/{noise_type}")
+def api_preview_noise(noise_type: str):
+    allowed = ("soft_white", "pink_warm", "soft_rain", "vinyl_crackle")
+    if noise_type not in allowed:
+        raise HTTPException(status_code=400, detail="Loại tiếng ồn nền không hợp lệ.")
+    preview_dir = OUTPUTS_DIR / "_preview_audio"
+    wav_path = preview_dir / f"preview_noise_{noise_type}.wav"
+    if not wav_path.exists():
+        synthesize_noise_bed(4.0, noise_type=noise_type, output_path=wav_path)
+    return FileResponse(wav_path, media_type="audio/wav")
+
+
+@app.get("/api/audio/preview/sfx/{sfx_type}")
+def api_preview_sfx(sfx_type: str):
+    allowed = ("intro_boom", "whoosh", "whoosh_soft", "pop", "chime", "riser")
+    if sfx_type not in allowed:
+        raise HTTPException(status_code=400, detail="Loại SFX không hợp lệ.")
+    preview_dir = OUTPUTS_DIR / "_preview_audio"
+    wav_path = preview_dir / f"preview_sfx_{sfx_type}.wav"
+    if not wav_path.exists():
+        synthesize_sfx(sfx_type, output_path=wav_path)
+    return FileResponse(wav_path, media_type="audio/wav")
+
+
 # ---------------- Templates ("Học theo mẫu gốc") ----------------
 
 @app.get("/api/templates")
@@ -283,6 +310,15 @@ def _run_build_job(
     thumbnail_title: str,
     thumbnail_style: str,
     thumbnail_color: str,
+    enable_white_noise: bool,
+    noise_type: str,
+    noise_volume: float,
+    enable_sfx: bool,
+    sfx_volume: float,
+    sfx_on_intro: bool,
+    sfx_on_cuts: bool,
+    sfx_on_sub_emphasis: bool,
+    sfx_min_gap_seconds: float,
 ):
     try:
         _set_job_progress(job_id, "running", 8, "Đang đọc thông số file MP3...")
@@ -379,6 +415,27 @@ def _run_build_job(
                 fallback_frame_path=fallback_frame,
             )
 
+        # 2c. Build Sound Design (Subtle Background White Noise + Engaging SFX)
+        audio_design_cfg = None
+        if enable_white_noise or enable_sfx:
+            _set_job_progress(job_id, "running", 68, "Đang tạo nền tiếng ồn trắng êm & đặt hiệu ứng âm thanh (SFX)...")
+            audio_design_cfg = build_audio_design_for_plan(
+                audio_duration=audio_info.duration,
+                clips=clips,
+                subtitles=subtitles,
+                opening_thumbnail=opening_thumb_cfg,
+                out_dir=OUTPUTS_DIR / f"{job_id}_audio",
+                enable_white_noise=enable_white_noise,
+                noise_type=noise_type,
+                noise_volume=noise_volume,
+                enable_sfx=enable_sfx,
+                sfx_volume=sfx_volume,
+                sfx_on_intro=sfx_on_intro,
+                sfx_on_cuts=sfx_on_cuts,
+                sfx_on_sub_emphasis=sfx_on_sub_emphasis,
+                sfx_min_gap_seconds=sfx_min_gap_seconds,
+            )
+
         plan = TimelinePlan(
             job_id=job_id,
             project_name=project_name,
@@ -392,6 +449,7 @@ def _run_build_job(
             audio_duration=audio_info.duration,
             max_clip_seconds=min(max_clip_seconds, HARD_MAX_CLIP_SECONDS),
             opening_thumbnail=opening_thumb_cfg,
+            audio_design=audio_design_cfg,
             clips=clips,
             subtitles=subtitles,
             subtitle_style=template.subtitle_style,
@@ -467,6 +525,15 @@ async def api_build_job(
     thumbnail_title: str = Form(""),
     thumbnail_style: str = Form("hook_banner"),
     thumbnail_color: str = Form("#FFE600"),
+    enable_white_noise: bool = Form(True),
+    noise_type: str = Form("soft_white"),
+    noise_volume_pct: float = Form(8.0),
+    enable_sfx: bool = Form(True),
+    sfx_volume_pct: float = Form(45.0),
+    sfx_on_intro: bool = Form(True),
+    sfx_on_cuts: bool = Form(True),
+    sfx_on_sub_emphasis: bool = Form(True),
+    sfx_min_gap_seconds: float = Form(2.8),
 ):
     try:
         template = load_template(template_id)
@@ -523,6 +590,15 @@ async def api_build_job(
             "thumbnail_title": thumbnail_title,
             "thumbnail_style": thumbnail_style,
             "thumbnail_color": thumbnail_color,
+            "enable_white_noise": enable_white_noise,
+            "noise_type": noise_type,
+            "noise_volume": max(0.0, min(0.40, float(noise_volume_pct) / 100.0)),
+            "enable_sfx": enable_sfx,
+            "sfx_volume": max(0.0, min(1.2, float(sfx_volume_pct) / 100.0)),
+            "sfx_on_intro": sfx_on_intro,
+            "sfx_on_cuts": sfx_on_cuts,
+            "sfx_on_sub_emphasis": sfx_on_sub_emphasis,
+            "sfx_min_gap_seconds": max(1.0, float(sfx_min_gap_seconds)),
         },
         daemon=True,
     )
@@ -585,6 +661,11 @@ class UpdatePlanRequest(BaseModel):
     thumbnail_style: Optional[str] = None
     thumbnail_color: Optional[str] = None
     thumbnail_enabled: Optional[bool] = None
+    enable_white_noise: Optional[bool] = None
+    noise_type: Optional[str] = None
+    noise_volume_pct: Optional[float] = None
+    enable_sfx: Optional[bool] = None
+    sfx_volume_pct: Optional[float] = None
 
 
 @app.put("/api/jobs/{job_id}/plan")
@@ -620,6 +701,27 @@ def api_update_plan(job_id: str, req: UpdatePlanRequest):
             width=plan.width,
             height=plan.height,
             out_dir=OUTPUTS_DIR / f"{job_id}_thumb",
+        )
+    if any(
+        v is not None
+        for v in (req.enable_white_noise, req.noise_type, req.noise_volume_pct, req.enable_sfx, req.sfx_volume_pct)
+    ):
+        cur = plan.audio_design
+        plan.audio_design = build_audio_design_for_plan(
+            audio_duration=plan.audio_duration,
+            clips=plan.clips,
+            subtitles=plan.subtitles,
+            opening_thumbnail=plan.opening_thumbnail,
+            out_dir=OUTPUTS_DIR / f"{job_id}_audio",
+            enable_white_noise=req.enable_white_noise if req.enable_white_noise is not None else (cur.enable_white_noise if cur else True),
+            noise_type=req.noise_type or (cur.noise_type if cur else "soft_white"),
+            noise_volume=(req.noise_volume_pct / 100.0) if req.noise_volume_pct is not None else (cur.noise_volume if cur else 0.08),
+            enable_sfx=req.enable_sfx if req.enable_sfx is not None else (cur.enable_sfx if cur else True),
+            sfx_volume=(req.sfx_volume_pct / 100.0) if req.sfx_volume_pct is not None else (cur.sfx_volume if cur else 0.45),
+            sfx_on_intro=cur.sfx_on_intro if cur else True,
+            sfx_on_cuts=cur.sfx_on_cuts if cur else True,
+            sfx_on_sub_emphasis=cur.sfx_on_sub_emphasis if cur else True,
+            sfx_min_gap_seconds=cur.sfx_min_gap_seconds if cur else 2.8,
         )
     _save_plan(plan)
     return plan.model_dump()

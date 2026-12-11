@@ -8,6 +8,7 @@ from typing import Callable, Optional
 
 from .config import OUTPUTS_DIR, detect_windows_jp_font_name, resolve_ffmpeg_binaries
 from .models import SubtitleEntry, SubtitleStyle, TimelinePlan
+from .sound_designer import render_combined_sfx_and_noise_bed
 
 
 def _hex_to_ass_color(hex_color: str, alpha: float = 1.0) -> str:
@@ -251,9 +252,21 @@ def render_plan_to_mp4(
         if res.returncode != 0:
             raise RuntimeError(f"FFmpeg lỗi khi ghép timeline: {res.stderr[-400:]}")
 
-        # Step 3: Mux Japanese MP3 + burn Japanese ASS subtitles
+        # Step 3: Mux Japanese MP3 + Background White Noise + SFX + burn Japanese ASS subtitles
         if progress_cb:
-            progress_cb("Đang gắn phụ đề tiếng Nhật & xuất file MP4 cuối...", 85)
+            progress_cb("Đang mix âm thanh (MP3 + tiếng ồn trắng + SFX), gắn sub Nhật & xuất MP4...", 85)
+
+        total_dur_s = max(
+            plan.audio_duration,
+            max((c.target_start + c.target_duration for c in plan.clips), default=0.0),
+        )
+        fx_bed_wav: Optional[Path] = None
+        if plan.audio_design is not None:
+            fx_bed_wav = render_combined_sfx_and_noise_bed(
+                audio_design=plan.audio_design,
+                total_duration=total_dur_s,
+                output_wav=tmp / "sound_design_bed.wav",
+            )
 
         final_cmd = [
             ffmpeg,
@@ -262,17 +275,33 @@ def render_plan_to_mp4(
             str(merged_video),
             "-i",
             str(plan.audio_path),
-            "-map",
-            "0:v:0",
-            "-map",
-            "1:a:0",
         ]
+        if fx_bed_wav and fx_bed_wav.exists():
+            final_cmd.extend(["-i", str(fx_bed_wav)])
 
+        filter_chains: list[str] = []
+        v_map = "0:v:0"
         if burn_subtitles and plan.subtitles:
             ass_path = tmp / "subtitles_ja.ass"
             build_ass_subtitles(plan.subtitles, plan.subtitle_style, w, h, ass_path)
             escaped_ass = _escape_ffmpeg_filter_path(ass_path)
-            final_cmd.extend(["-vf", f"ass='{escaped_ass}'", "-c:v", "libx264", "-preset", "fast", "-crf", "19"])
+            filter_chains.append(f"[0:v]ass='{escaped_ass}'[vout]")
+            v_map = "[vout]"
+
+        a_map = "1:a:0"
+        if fx_bed_wav and fx_bed_wav.exists():
+            filter_chains.append(
+                "[1:a]aresample=44100[voice];[2:a]aresample=44100[fx];"
+                "[voice][fx]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95[aout]"
+            )
+            a_map = "[aout]"
+
+        if filter_chains:
+            final_cmd.extend(["-filter_complex", ";".join(filter_chains)])
+
+        final_cmd.extend(["-map", v_map, "-map", a_map])
+        if v_map == "[vout]":
+            final_cmd.extend(["-c:v", "libx264", "-preset", "fast", "-crf", "19"])
         else:
             final_cmd.extend(["-c:v", "copy"])
 
