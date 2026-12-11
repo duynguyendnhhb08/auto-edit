@@ -477,6 +477,37 @@
             </select>
           </div>
 
+          <div class="field" style="padding:12px; border-radius:10px; background:rgba(99,102,241,0.08); border:1px solid rgba(99,102,241,0.4);">
+            <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+              <strong style="font-size:13.5px; color:#c7d2fe;">Tùy Chỉnh Độ Dài Phần Sub Tiếng Nhật</strong>
+              <span class="pill accent" id="subPresetBadge" style="padding:2px 8px;">Vừa (14 chữ · 2 dòng)</span>
+            </div>
+            <div class="row" style="gap:6px; margin-bottom:10px;">
+              <button type="button" class="btn btn-ghost btn-sm" onclick="applySubPreset('build', 10, 1, 2.2, 'Ngắn nhanh (10 chữ · 1 dòng)')">Ngắn 1 dòng (Shorts)</button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="applySubPreset('build', 14, 2, 3.8, 'Vừa (14 chữ · 2 dòng)')">Vừa (Mặc định)</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="applySubPreset('build', 22, 2, 5.5, 'Dài đầy đủ câu (22 chữ)')">Dài đầy đủ câu</button>
+            </div>
+            <div class="row">
+              <div class="grow">
+                <label style="font-size:12px;">Số ký tự/dòng: <strong id="subCharsLbl">14</strong></label>
+                <input type="range" id="subCharsRange" min="6" max="30" step="1" value="14"
+                  oninput="onManualSubSlider('build')" />
+              </div>
+              <div style="width:110px;">
+                <label style="font-size:12px;">Số dòng/câu</label>
+                <select id="subLinesSel" onchange="onManualSubSlider('build')">
+                  <option value="1">1 dòng</option>
+                  <option value="2" selected>2 dòng</option>
+                </select>
+              </div>
+              <div class="grow">
+                <label style="font-size:12px;">Tối đa/câu: <strong id="subDurLbl">3.8s</strong></label>
+                <input type="range" id="subDurRange" min="1.2" max="7.0" step="0.2" value="3.8"
+                  oninput="onManualSubSlider('build')" />
+              </div>
+            </div>
+          </div>
+
           <div class="field" style="padding:12px; border-radius:10px; background:rgba(6,182,212,0.06); border:1px solid rgba(6,182,212,0.35);">
             <div class="row" style="justify-content:space-between; margin-bottom:8px;">
               <strong style="font-size:13.5px; color:#67e8f9;">Cắt Gọt Phần Thừa &amp; Bỏ Sub Của Source Gốc</strong>
@@ -684,12 +715,42 @@
 
         <div class="grid-2">
           <div class="card">
-            <div class="row" style="justify-content:space-between; margin-bottom:12px;">
+            <div class="row" style="justify-content:space-between; margin-bottom:10px;">
               <div>
                 <h2>Chỉnh Sửa Phụ Đề Tiếng Nhật</h2>
-                <p class="sub" style="margin-bottom:0;">Sửa nhanh Kanji/Kana hoặc thời gian trước khi xuất sang CapCut Pro / MP4.</p>
+                <p class="sub" style="margin-bottom:0;">Sửa nhanh Kanji/Kana, độ dài câu sub hoặc thời gian trước khi xuất CapCut Pro / MP4.</p>
               </div>
               <button class="btn btn-ghost btn-sm" onclick="addSubtitleRow()">+ Thêm câu sub</button>
+            </div>
+            <div style="padding:10px 12px; margin-bottom:12px; border-radius:9px; background:rgba(99,102,241,0.08); border:1px solid rgba(99,102,241,0.35);">
+              <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+                <strong style="font-size:12.5px; color:#c7d2fe;">Chia Lại Độ Dài Sub Tức Thì</strong>
+                <div class="row" style="gap:5px;">
+                  <button type="button" class="btn btn-ghost btn-sm" style="padding:4px 8px;font-size:11.5px;" onclick="quickRechunk(10, 1, 2.2)">Ngắn (1 dòng)</button>
+                  <button type="button" class="btn btn-ghost btn-sm" style="padding:4px 8px;font-size:11.5px;" onclick="quickRechunk(14, 2, 3.8)">Vừa</button>
+                  <button type="button" class="btn btn-ghost btn-sm" style="padding:4px 8px;font-size:11.5px;" onclick="quickRechunk(22, 2, 5.5)">Dài</button>
+                </div>
+              </div>
+              <div class="row" style="gap:8px;">
+                <div class="grow">
+                  <label style="font-size:11.5px; margin-bottom:2px;">Ký tự/dòng: <strong id="edSubCharsLbl">14</strong></label>
+                  <input type="range" id="edSubCharsRange" min="6" max="30" step="1" value="14"
+                    oninput="document.getElementById('edSubCharsLbl').textContent=this.value" />
+                </div>
+                <div style="width:92px;">
+                  <label style="font-size:11.5px; margin-bottom:2px;">Số dòng</label>
+                  <select id="edSubLinesSel" style="padding:5px 6px;font-size:12px;">
+                    <option value="1">1 dòng</option>
+                    <option value="2" selected>2 dòng</option>
+                  </select>
+                </div>
+                <div class="grow">
+                  <label style="font-size:11.5px; margin-bottom:2px;">Thời lượng: <strong id="edSubDurLbl">3.8s</strong></label>
+                  <input type="range" id="edSubDurRange" min="1.2" max="7.0" step="0.2" value="3.8"
+                    oninput="document.getElementById('edSubDurLbl').textContent=parseFloat(this.value).toFixed(1)+'s'" />
+                </div>
+                <button type="button" class="btn btn-primary btn-sm" style="margin-top:14px;" onclick="applyRechunkSubtitles()">Áp dụng</button>
+              </div>
             </div>
             <div class="sub-list" id="subEditorList"></div>
           </div>
@@ -1077,6 +1138,9 @@
       fd.append('sfx_on_cuts', document.getElementById('optSfxCuts').checked);
       fd.append('sfx_on_sub_emphasis', document.getElementById('optSfxSub').checked);
       fd.append('sfx_min_gap_seconds', document.getElementById('sfxGapRange').value);
+      fd.append('sub_max_chars_per_line', document.getElementById('subCharsRange').value);
+      fd.append('sub_max_lines', document.getElementById('subLinesSel').value);
+      fd.append('sub_max_duration', document.getElementById('subDurRange').value);
 
       const btn = document.getElementById('btnBuild');
       btn.disabled = true;
@@ -1197,6 +1261,16 @@
       document.getElementById('edCropBotVal').textContent = cbPct + '%';
       document.getElementById('edCropTop').value = ctPct;
       document.getElementById('edCropTopVal').textContent = ctPct + '%';
+
+      const sst = plan.subtitle_style || {};
+      const mc = sst.max_chars_per_line || 14;
+      const ml = sst.max_lines || 2;
+      const md = sst.max_cue_duration || 3.8;
+      document.getElementById('edSubCharsRange').value = mc;
+      document.getElementById('edSubCharsLbl').textContent = mc;
+      document.getElementById('edSubLinesSel').value = String(ml);
+      document.getElementById('edSubDurRange').value = md;
+      document.getElementById('edSubDurLbl').textContent = Number(md).toFixed(1) + 's';
 
       renderVisualTimeline(plan);
       renderSubtitleEditor();
@@ -1466,6 +1540,54 @@
     }
     function escapeAttr(s) {
       return escapeHtml(s).replace(/\\/g, '\\\\');
+    }
+
+    // ---------------- SUBTITLE LENGTH PRESETS & LIVE RECHUNK ----------------
+    function applySubPreset(scope, chars, lines, dur, badgeLabel) {
+      document.getElementById('subCharsRange').value = chars;
+      document.getElementById('subCharsLbl').textContent = chars;
+      document.getElementById('subLinesSel').value = String(lines);
+      document.getElementById('subDurRange').value = dur;
+      document.getElementById('subDurLbl').textContent = dur.toFixed(1) + 's';
+      document.getElementById('subPresetBadge').textContent = badgeLabel;
+    }
+
+    function onManualSubSlider(scope) {
+      const c = document.getElementById('subCharsRange').value;
+      const l = document.getElementById('subLinesSel').value;
+      const d = parseFloat(document.getElementById('subDurRange').value).toFixed(1);
+      document.getElementById('subCharsLbl').textContent = c;
+      document.getElementById('subDurLbl').textContent = d + 's';
+      document.getElementById('subPresetBadge').textContent = `Tùy chỉnh (${c} chữ · ${l} dòng · ${d}s)`;
+    }
+
+    async function quickRechunk(chars, lines, dur) {
+      document.getElementById('edSubCharsRange').value = chars;
+      document.getElementById('edSubCharsLbl').textContent = chars;
+      document.getElementById('edSubLinesSel').value = String(lines);
+      document.getElementById('edSubDurRange').value = dur;
+      document.getElementById('edSubDurLbl').textContent = dur.toFixed(1) + 's';
+      await applyRechunkSubtitles();
+    }
+
+    async function applyRechunkSubtitles() {
+      if (!currentPlan) return;
+      const chars = parseInt(document.getElementById('edSubCharsRange').value, 10);
+      const lines = parseInt(document.getElementById('edSubLinesSel').value, 10);
+      const dur = parseFloat(document.getElementById('edSubDurRange').value);
+      const res = await fetch(`/api/jobs/${currentPlan.job_id}/rechunk-subtitles`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          max_chars_per_line: chars,
+          max_lines: lines,
+          max_cue_duration: dur,
+        }),
+      });
+      if (!res.ok) return toast('Không thể chia lại độ dài sub.', 'err');
+      const updated = await res.json();
+      openPlanInEditor(updated);
+      toast(`Đã chia lại thành ${updated.subtitles.length} câu sub (${chars} chữ/dòng, ${lines} dòng, tối đa ${dur.toFixed(1)}s)!`);
     }
 
     // ---------------- AUDIO PREVIEW ----------------

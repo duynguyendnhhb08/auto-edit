@@ -54,10 +54,10 @@ def _load_whisper_model(model_size: str = "small"):
     raise RuntimeError(f"Không thể khởi tạo mô hình Whisper '{model_size}': {last_err}")
 
 
-def wrap_japanese_text(text: str, max_chars_per_line: int = 16) -> str:
-    """Wrap a Japanese subtitle cleanly onto at most 2 lines."""
+def wrap_japanese_text(text: str, max_chars_per_line: int = 16, max_lines: int = 2) -> str:
+    """Wrap a Japanese subtitle cleanly onto 1 or 2 lines."""
     clean = re.sub(r"\s+", "", text.strip())
-    if len(clean) <= max_chars_per_line:
+    if max_lines <= 1 or len(clean) <= max_chars_per_line:
         return clean
 
     # Prefer breaking near the middle on punctuation if possible
@@ -87,7 +87,8 @@ def _split_words_into_entries(
     words: list[SubtitleWord],
     max_chars_per_cue: int = 28,
     max_chars_per_line: int = 16,
-    max_cue_duration: float = 4.2,
+    max_lines: int = 2,
+    max_cue_duration: float = 4.0,
 ) -> list[SubtitleEntry]:
     """Chunk Whisper word tokens into punchy, well-timed Japanese subtitle cues."""
     if not words:
@@ -111,12 +112,13 @@ def _split_words_into_entries(
         ends_sentence = buf[-1].text.strip()[-1:] in ("。", "！", "？", "!", "?")
         ends_clause = buf[-1].text.strip()[-1:] in ("、", ",", "…")
 
+        min_chars_before_dur_split = max(3, min(6, max_chars_per_cue // 2))
         should_flush = (
             ends_sentence
             or gap >= 0.45
             or (buf_chars + len(tok) > max_chars_per_cue)
-            or (projected_dur > max_cue_duration and buf_chars >= 6)
-            or (ends_clause and buf_chars >= max_chars_per_line)
+            or (projected_dur > max_cue_duration and buf_chars >= min_chars_before_dur_split)
+            or (ends_clause and buf_chars >= max(4, int(max_chars_per_line * 0.85)))
         )
         if should_flush:
             cues.append(buf)
@@ -135,8 +137,8 @@ def _split_words_into_entries(
         if not raw_text:
             continue
         start_t = max(0.0, round(group[0].start, 3))
-        end_t = max(start_t + 0.25, round(group[-1].end, 3))
-        wrapped = wrap_japanese_text(raw_text, max_chars_per_line=max_chars_per_line)
+        end_t = max(start_t + 0.2, round(group[-1].end, 3))
+        wrapped = wrap_japanese_text(raw_text, max_chars_per_line=max_chars_per_line, max_lines=max_lines)
         entries.append(
             SubtitleEntry(
                 index=idx,
@@ -146,13 +148,62 @@ def _split_words_into_entries(
                 words=group,
             )
         )
+
+    for i in range(len(entries) - 1):
+        if entries[i].end > entries[i + 1].start:
+            entries[i].end = max(entries[i].start + 0.12, round(entries[i + 1].start - 0.02, 3))
     return entries
+
+
+def rechunk_subtitles(
+    entries: list[SubtitleEntry],
+    max_chars_per_line: int = 16,
+    max_lines: int = 2,
+    max_cue_duration: float = 4.0,
+) -> list[SubtitleEntry]:
+    """
+    Instantly re-split or re-merge existing Japanese subtitles to a new desired length
+    (character count, line count, and max cue duration) without re-running Whisper!
+    """
+    if not entries:
+        return []
+
+    safe_chars = max(5, min(42, int(max_chars_per_line)))
+    safe_lines = 1 if int(max_lines) <= 1 else 2
+    safe_dur = max(1.0, min(8.0, float(max_cue_duration)))
+    max_cue_chars = safe_chars * safe_lines
+
+    all_words: list[SubtitleWord] = []
+    for sub in sorted(entries, key=lambda e: e.start):
+        if sub.words:
+            all_words.extend(sub.words)
+        else:
+            raw = re.sub(r"\s+", "", sub.text.strip())
+            if not raw:
+                continue
+            dur = max(0.2, sub.end - sub.start)
+            n = len(raw)
+            # Interpolate per-character timings cleanly so arbitrary lengths work even for imported SRTs
+            for i, ch in enumerate(raw):
+                ws = sub.start + (dur * i / n)
+                we = sub.start + (dur * (i + 1) / n)
+                all_words.append(SubtitleWord(start=round(ws, 3), end=round(we, 3), text=ch))
+
+    return _split_words_into_entries(
+        all_words,
+        max_chars_per_cue=max_cue_chars,
+        max_chars_per_line=safe_chars,
+        max_lines=safe_lines,
+        max_cue_duration=safe_dur,
+    )
 
 
 def transcribe_japanese_audio(
     audio_path: str | Path,
     model_size: str = "small",
     max_chars_per_line: int = 16,
+    max_lines: int = 2,
+    max_cue_duration: float = 4.0,
     progress_cb: Optional[Callable[[str], None]] = None,
 ) -> list[SubtitleEntry]:
     """Transcribe a Japanese MP3/WAV file into timestamped Japanese SubtitleEntry items."""
@@ -232,14 +283,22 @@ def transcribe_japanese_audio(
                 )
 
     if all_words:
-        max_cue_chars = max(12, max_chars_per_line * 2)
+        safe_lines = 1 if int(max_lines) <= 1 else 2
+        max_cue_chars = max(5, max_chars_per_line * safe_lines)
         entries = _split_words_into_entries(
             all_words,
             max_chars_per_cue=max_cue_chars,
             max_chars_per_line=max_chars_per_line,
+            max_lines=safe_lines,
+            max_cue_duration=max_cue_duration,
         )
     else:
-        entries = fallback_entries
+        entries = rechunk_subtitles(
+            fallback_entries,
+            max_chars_per_line=max_chars_per_line,
+            max_lines=max_lines,
+            max_cue_duration=max_cue_duration,
+        )
 
     # Prevent minor overlaps between consecutive cues
     for i in range(len(entries) - 1):

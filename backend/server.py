@@ -19,7 +19,7 @@ from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from .asr_japanese import export_srt, parse_srt, transcribe_japanese_audio
+from .asr_japanese import export_srt, parse_srt, rechunk_subtitles, transcribe_japanese_audio
 from .capcut_exporter import export_to_capcut_draft
 from .config import (
     DATA_DIR,
@@ -319,6 +319,9 @@ def _run_build_job(
     sfx_on_cuts: bool,
     sfx_on_sub_emphasis: bool,
     sfx_min_gap_seconds: float,
+    sub_max_chars_per_line: int,
+    sub_max_lines: int,
+    sub_max_duration: float,
 ):
     try:
         _set_job_progress(job_id, "running", 8, "Đang đọc thông số file MP3...")
@@ -326,12 +329,27 @@ def _run_build_job(
         if audio_info.duration <= 0.2:
             raise RuntimeError("File âm thanh MP3 không hợp lệ hoặc độ dài bằng 0.")
 
+        # Apply user's chosen subtitle length settings to a job-local copy of subtitle style
+        job_sub_style = template.subtitle_style.model_copy(
+            update={
+                "max_chars_per_line": max(5, min(42, int(sub_max_chars_per_line))),
+                "max_lines": 1 if int(sub_max_lines) <= 1 else 2,
+                "max_cue_duration": max(1.0, min(8.0, float(sub_max_duration))),
+            }
+        )
+
         # 1. Japanese Subtitles (Whisper ASR or imported SRT)
         subtitles: list[SubtitleEntry] = []
         if enable_subtitles:
             if srt_path_in and srt_path_in.exists():
-                _set_job_progress(job_id, "running", 22, "Đang đọc file phụ đề tiếng Nhật (.srt)...")
-                subtitles = parse_srt(srt_path_in.read_text(encoding="utf-8-sig", errors="replace"))
+                _set_job_progress(job_id, "running", 22, "Đang đọc & chia độ dài file phụ đề tiếng Nhật (.srt)...")
+                raw_subs = parse_srt(srt_path_in.read_text(encoding="utf-8-sig", errors="replace"))
+                subtitles = rechunk_subtitles(
+                    raw_subs,
+                    max_chars_per_line=job_sub_style.max_chars_per_line,
+                    max_lines=job_sub_style.max_lines,
+                    max_cue_duration=job_sub_style.max_cue_duration,
+                )
             else:
                 def _asr_cb(msg: str):
                     _set_job_progress(job_id, "running", 26, msg)
@@ -339,7 +357,9 @@ def _run_build_job(
                 subtitles = transcribe_japanese_audio(
                     audio_path=audio_path,
                     model_size=whisper_model,
-                    max_chars_per_line=template.subtitle_style.max_chars_per_line,
+                    max_chars_per_line=job_sub_style.max_chars_per_line,
+                    max_lines=job_sub_style.max_lines,
+                    max_cue_duration=job_sub_style.max_cue_duration,
                     progress_cb=_asr_cb,
                 )
 
@@ -452,7 +472,7 @@ def _run_build_job(
             audio_design=audio_design_cfg,
             clips=clips,
             subtitles=subtitles,
-            subtitle_style=template.subtitle_style,
+            subtitle_style=job_sub_style,
             transition_style=template.transition_style,
             transition_duration=template.transition_duration,
             created_at=datetime.now().isoformat(timespec="seconds"),
@@ -534,6 +554,9 @@ async def api_build_job(
     sfx_on_cuts: bool = Form(True),
     sfx_on_sub_emphasis: bool = Form(True),
     sfx_min_gap_seconds: float = Form(2.8),
+    sub_max_chars_per_line: int = Form(14),
+    sub_max_lines: int = Form(2),
+    sub_max_duration: float = Form(3.8),
 ):
     try:
         template = load_template(template_id)
@@ -599,6 +622,9 @@ async def api_build_job(
             "sfx_on_cuts": sfx_on_cuts,
             "sfx_on_sub_emphasis": sfx_on_sub_emphasis,
             "sfx_min_gap_seconds": max(1.0, float(sfx_min_gap_seconds)),
+            "sub_max_chars_per_line": max(5, min(42, int(sub_max_chars_per_line))),
+            "sub_max_lines": 1 if int(sub_max_lines) <= 1 else 2,
+            "sub_max_duration": max(1.0, min(8.0, float(sub_max_duration))),
         },
         daemon=True,
     )
@@ -737,6 +763,35 @@ def api_get_job_thumbnail(job_id: str):
     if not img or not Path(img).exists():
         raise HTTPException(status_code=404, detail="Không tìm thấy file ảnh thumbnail.")
     return FileResponse(img, media_type="image/jpeg")
+
+
+class RechunkSubtitlesRequest(BaseModel):
+    max_chars_per_line: int = 14
+    max_lines: int = 2
+    max_cue_duration: float = 3.8
+
+
+@app.post("/api/jobs/{job_id}/rechunk-subtitles")
+def api_rechunk_subtitles(job_id: str, req: RechunkSubtitlesRequest):
+    plan = _load_plan(job_id)
+    safe_chars = max(5, min(42, int(req.max_chars_per_line)))
+    safe_lines = 1 if int(req.max_lines) <= 1 else 2
+    safe_dur = max(1.0, min(8.0, float(req.max_cue_duration)))
+
+    plan.subtitles = rechunk_subtitles(
+        plan.subtitles,
+        max_chars_per_line=safe_chars,
+        max_lines=safe_lines,
+        max_cue_duration=safe_dur,
+    )
+    plan.subtitle_style.max_chars_per_line = safe_chars
+    plan.subtitle_style.max_lines = safe_lines
+    plan.subtitle_style.max_cue_duration = safe_dur
+    if plan.subtitles:
+        srt_path = export_srt(plan.subtitles, OUTPUTS_DIR / f"{job_id}_ja.srt")
+        plan.srt_path = str(srt_path.resolve())
+    _save_plan(plan)
+    return plan.model_dump()
 
 
 class ExportCapCutRequest(BaseModel):

@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from backend.asr_japanese import export_srt, parse_srt, wrap_japanese_text
+from backend.asr_japanese import export_srt, parse_srt, rechunk_subtitles, wrap_japanese_text
 from backend.capcut_exporter import export_to_capcut_draft
 from backend.config import resolve_ffmpeg_binaries
 from backend.ffmpeg_renderer import render_plan_to_mp4
@@ -81,6 +81,15 @@ def test_japanese_wrap_and_srt_roundtrip(tmp_path: Path):
     assert len(parsed) == 2
     assert "東京の夜景" in parsed[0].text
     assert parsed[1].text == "次のシーンを見てみましょう！"
+
+    # Test instant subtitle length rechunking (short 1-line vs long 2-line)
+    short_subs = rechunk_subtitles(parsed, max_chars_per_line=8, max_lines=1, max_cue_duration=2.0)
+    assert len(short_subs) >= 4
+    assert all("\n" not in s.text for s in short_subs)
+    assert all(len(s.text) <= 9 for s in short_subs)
+
+    long_subs = rechunk_subtitles(short_subs, max_chars_per_line=22, max_lines=2, max_cue_duration=5.5)
+    assert len(long_subs) < len(short_subs)
 
 
 def test_under_8s_invariant_even_with_long_reference_shots(tmp_path: Path):

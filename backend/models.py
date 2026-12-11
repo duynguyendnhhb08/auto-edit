@@ -21,7 +21,9 @@ class SubtitleStyle(BaseModel):
     position_y_ratio: float = Field(default=0.78, ge=0.05, le=0.95)
     alignment: Literal["center", "left", "right"] = "center"
     bold: bool = True
-    max_chars_per_line: int = Field(default=16, ge=6, le=42)
+    max_chars_per_line: int = Field(default=16, ge=5, le=42)
+    max_lines: int = Field(default=2, ge=1, le=2)
+    max_cue_duration: float = Field(default=4.0, ge=1.0, le=8.0)
 
 
 class StyleTemplate(BaseModel):
