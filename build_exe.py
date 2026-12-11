@@ -27,19 +27,24 @@ def _make_icon(ico_path: Path) -> Path:
 
 
 def _stage_ffmpeg() -> tuple[Path, Path]:
-    import static_ffmpeg  # type: ignore
+    from static_ffmpeg import run as static_ffmpeg_run  # type: ignore
 
-    static_ffmpeg.add_paths()
-    ff = shutil.which("ffmpeg")
-    fp = shutil.which("ffprobe")
-    if not ff or not fp:
+    ff, fp = static_ffmpeg_run.get_or_fetch_platform_executables_else_raise()
+    ff_p = Path(ff)
+    fp_p = Path(fp)
+    if not ff_p.exists() or not fp_p.exists():
         raise RuntimeError("Không tìm thấy static-ffmpeg binaries để đóng gói vào EXE.")
+    if ff_p.stat().st_size < 20_000_000 or fp_p.stat().st_size < 20_000_000:
+        raise RuntimeError(
+            f"FFmpeg binary quá nhỏ (có thể là shim thay vì binary độc lập): "
+            f"ffmpeg={ff_p.stat().st_size}, ffprobe={fp_p.stat().st_size}"
+        )
 
     BIN_DIR.mkdir(parents=True, exist_ok=True)
     dst_ff = BIN_DIR / "ffmpeg.exe"
     dst_fp = BIN_DIR / "ffprobe.exe"
-    shutil.copy2(ff, dst_ff)
-    shutil.copy2(fp, dst_fp)
+    shutil.copy2(ff_p, dst_ff)
+    shutil.copy2(fp_p, dst_fp)
     print(f"Staged FFmpeg:  {dst_ff} ({dst_ff.stat().st_size / 1e6:.1f} MB)")
     print(f"Staged FFprobe: {dst_fp} ({dst_fp.stat().st_size / 1e6:.1f} MB)")
     return dst_ff, dst_fp

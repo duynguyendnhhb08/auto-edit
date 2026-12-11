@@ -33,7 +33,7 @@ jobs:
 
       - name: Run automated tests
         run: |
-          pytest -v tests/test_end_to_end.py
+          python -m pytest -v tests/test_end_to_end.py
 
       - name: Build standalone AutoEditStudio.exe
         run: |
@@ -42,14 +42,17 @@ jobs:
       - name: Verify EXE starts and responds
         shell: pwsh
         run: |
-          $p = Start-Process -FilePath ".\dist\AutoEditStudio.exe" -ArgumentList "--host","127.0.0.1","--port","8799","--no-browser" -PassThru -NoNewWindow
+          $exe = Get-Item ".\dist\AutoEditStudio.exe"
+          Write-Host "Built EXE size:" ([math]::Round($exe.Length / 1MB, 1)) "MB"
+          if ($exe.Length -lt 100MB) { throw "AutoEditStudio.exe too small (missing bundled FFmpeg/deps)!" }
+          $p = Start-Process -FilePath $exe.FullName -ArgumentList "--host","127.0.0.1","--port","8799","--no-browser" -PassThru -NoNewWindow
           $ok = $false
-          for ($i = 0; $i -lt 30; $i++) {
+          for ($i = 0; $i -lt 35; $i++) {
             Start-Sleep -Seconds 2
             try {
               $r = Invoke-RestMethod -Uri "http://127.0.0.1:8799/api/status" -TimeoutSec 3
-              if ($r.ffmpeg_ok -eq $true) {
-                Write-Host "EXE Health OK! Version:" $r.app_version "Frozen:" $r.is_frozen
+              if ($r.ffmpeg_ok -eq $true -and $r.is_frozen -eq $true) {
+                Write-Host "EXE Health OK! Version:" $r.app_version "Frozen:" $r.is_frozen "FFmpeg:" $r.ffmpeg_path
                 $ok = $true
                 break
               }
